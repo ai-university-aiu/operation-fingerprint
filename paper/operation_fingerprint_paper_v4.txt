@@ -1,0 +1,621 @@
+operation_fingerprint_paper_v4.txt
+
+Operation Fingerprint: Reducing Preprocessing Operations To Canonical Descriptions With Content-Addressed Fingerprints, Version 0.1.0
+
+Author: D. R. Dison, Founder of AIU (Artificial Intelligence University). Creator and Owner of PrologAI and Mentova. Open Researcher and Contributor ID (ORCID): 0009-0001-9246-5758. (https://www.linkedin.com/in/d-r-dison)
+
+Founder: D. R. Dison (https://www.linkedin.com/in/d-r-dison)
+
+ABSTRACT
+
+Machine learning teams often write the same data preprocessing step several times, in a training script, a data pipeline, a serving service, and a notebook, and the copies drift apart without any error message.
+
+This paper announces operation_fingerprint version 0.1.0, a small deterministic command-line program and Rust library that reads preprocessing code and model graphs without running them, reduces each operation to one canonical description, and stamps the description with two content-addressed Secure Hash Algorithm 256-bit (SHA-256) hashes and a similarity sketch built from MinHash and SimHash.
+
+Operations that mean the same thing receive the same specification hash whatever their variable names, layout, operand order, or library, and operations that differ in one setting are reported with the exact setting named.
+
+The tool reads Python, structured query language (SQL), Open Neural Network Exchange (ONNX) graph files, and TensorFlow graph files, and it writes JavaScript Object Notation (JSON), plain text, DOT, and Static Analysis Results Interchange Format (SARIF) output.
+
+In the shipped test collection, three differently written standardization operations in Python and SQL share one fingerprint, and a bilinear resize and a nearest-neighbour resize are reported as parameter drift with the parameter named.
+
+Version 0.1.0 now also contains optional adapters that let the program read and write files at Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage addresses, and these adapters are switched on at build time and are absent from the default build.
+
+The test suite holds 34 tests in the default build and 49 tests with the cloud adapters built, all of which passed when the author ran them, including a replay of 26 recorded cases byte for byte.
+
+The cloud adapters were tested only against a simulated store held in memory, and no real cloud was ever contacted, so no cloud platform is claimed as supported or tested.
+
+This paper also lists plainly what is not built or not tested: the web service, every test against a real cloud, the libraries for other languages, tests on other platforms, and tests of the graph readers on real exported models.
+
+INTRODUCTION AND PROBLEM
+
+Preprocessing means the steps that clean and reshape raw data before a machine learning model sees it, such as scaling numbers to a common range or resizing pictures to a fixed size.
+
+Teams often write the same preprocessing step in more than one place.
+
+A training script may standardize a column of numbers, a data pipeline may do the same in SQL, and a serving service may do it again with a different library.
+
+If the copies disagree in a small way, a model is trained on one version of the step and served with another version, and it gives wrong answers without raising any error.
+
+This failure is called training-serving skew.
+
+A human reviewer cannot reliably catch it by reading, because a copy may rename every variable, write an addition in the other order, split one line into three, or call a different library for the same operation.
+
+The plain question that nobody can easily answer before a merge is this: have we already written this step, and does this copy do exactly the same thing?
+
+A merge means folding one person's finished changes into the shared main copy of the code.
+
+operation_fingerprint answers that question in seconds.
+
+It gives an exact answer, which is a pair of hash values, and a near answer, which is a similarity score between zero and one.
+
+A hash is a fixed-length code computed from data, with the property that changing the data changes the code.
+
+A fingerprint, in this paper, is the pair of hashes plus the similarity sketch that together describe what an operation does.
+
+Content-addressed means that the name of the thing is computed from the thing itself and not chosen by a person.
+
+The tool is aimed at engineers who write preprocessing, reviewers who approve their changes, and platform engineers who run automatic checks.
+
+The tool stands alone.
+
+It has no dependency on any other tool of its author, and it needs no cloud account, and the cloud adapters are optional.
+
+It is released under the Apache-2.0 license, which is the Apache License, Version 2.0.
+
+DESIGN PRINCIPLES
+
+The Definition document of the tool states seven guiding principles, and each one shaped the code.
+
+• Same input, same answer: the same input produces byte-for-byte the same output on every machine.
+
+In version 0.1.0 this has been checked on one machine only, as the Limitations And What Is Not Built section explains.
+
+• Never skip silently: anything the tool cannot understand is reported as a warning and is never quietly ignored.
+
+• Meaning over spelling: two operations that mean the same thing are treated as the same thing, whatever their names or layout.
+
+• Explain every verdict: every match, mismatch, and failure comes with the visible reason that produced it.
+
+• Open formats only: everything the tool writes uses a documented open format.
+
+• Every platform equal: open source software on the user's own machines, and the three large cloud platforms, are meant to receive equal treatment, and none is required.
+
+Only the open source path is built in version 0.1.0.
+
+• Stand alone: the tool shares no code with any other tool.
+
+Five decisions follow from these principles, and each has a rejected alternative recorded in the Definition document.
+
+• Normalize first and hash the meaning, rather than hash the raw text, because hashing text would let a renamed variable hide a true duplicate.
+
+• Read code and graphs as data and never run them, because running both copies on sample data is a different job, needs data, and is unsafe on code from untrusted sources.
+
+• Use fixed and visible similarity algorithms, never learned embeddings, because the verdict of a neural model cannot be explained line by line.
+
+• Keep the table that maps equivalent library calls to one operation as editable data and not as program code, so that supporting a new library does not need a new release.
+
+• Write one core in the Rust programming language, so that the tool is one program and not several rewrites that could themselves drift apart.
+
+The tool is deliberately not a data validator, a lineage tracker, or a machine learning model, and a near-duplicate verdict asks a person to look and never orders a merge.
+
+HOW THE TOOL WORKS
+
+The tool turns a source file into fingerprints in five stages, which are parsing, normalization, recognition, hashing, and sketching.
+
+Each stage is a plain, fixed procedure, and none of them uses learned weights.
+
+The parsing stage comes first.
+
+A parser is a program that reads source text and builds a tree that shows its structure, called an abstract syntax tree (AST).
+
+For Python the tool uses the Rust library rustpython-parser version 0.4.0.
+
+For SQL it uses the Rust library sqlparser.
+
+For ONNX and TensorFlow graph files it uses a small protocol buffer reader written for this tool, where a protocol buffer is a compact binary data format, which means it does not load any ONNX or TensorFlow software.
+
+The normalization stage strips away everything that is only spelling.
+
+Normalization applies these rewrites in a fixed order.
+
+• Statistics are made canonical, so that a library call for a standard deviation and the method form of the same statistic agree.
+
+• Names that are assigned exactly once at the top level of a function are replaced by their value, so that a mean kept in a variable equals a mean written in place.
+
+• Constants are given one canonical text, so that the integer 1 and the decimal 1.0 become the same constant, and 1e-7 and 0.0000001 become one text.
+
+• Identifiers are replaced by placeholders, so that names never matter.
+
+• The operands of commutative operations, such as addition, are sorted, so that operand order never matters.
+
+The recognition stage decides what each operation is.
+
+The tool first looks up each library call in the alias table, which is an editable JSON file that maps equivalent library calls to one operation type.
+
+The starter alias table shipped with the tool holds 24 entries covering eight operation types, and the command list_aliases prints them.
+
+The eight types are bucketize, clip values, log transform, min-max scale, one-hot encode, resize image, term frequency inverse document frequency, and z-score normalize.
+
+If no alias entry matches, a pattern recognizer looks for hand-written arithmetic.
+
+It recognizes only two single-statistic patterns, namely a z-score (subtract the mean, divide by the standard deviation) and min-max scaling.
+
+If nothing is recognized, the operation is called unclassified_function and is described by the hash of its normalized structure, so it is never lost.
+
+The hashing stage computes the two hashes.
+
+Each operation receives a canonical description, which is a small record holding the operation type, the modality (tabular, image, text, and so on), the input schema, the parameters, and the state mode.
+
+The state mode says whether the operation learns numbers from the data (dynamic statistics), uses numbers fixed in advance (frozen statistics), or uses none (stateless).
+
+The specification hash is the SHA-256 digest of the canonical compact JSON text of that description.
+
+SHA-256 is the hash function of the Secure Hash Standard published by the United States National Institute of Standards and Technology.
+
+One field, recognition_source, is left out of the hash, because it records how the operation was recognized and not what it means.
+
+Without that rule, a hand-written z-score and a library z-score gave different hashes.
+
+The syntax tree hash is a SHA-256 digest built up from every node of the normalized tree, so it covers the shape of the code with names, comments, and whitespace ignored.
+
+The fingerprint identifier is the SHA-256 digest of the two hash texts joined together.
+
+The sketching stage builds the similarity sketch.
+
+Similarity is estimated from compact sketches and not by comparing whole trees.
+
+The normalized tree is cut into shingles, where a shingle is a run of three neighbouring node labels.
+
+The labels of numbers, strings, and variables are reduced to their kind alone, so that a changed constant does not break every shingle.
+
+Each shingle is hashed with the Fowler-Noll-Vo 1a (FNV-1a) text hash and then mixed with the SplitMix64 finishing function.
+
+MinHash, introduced by Andrei Broder, keeps the smallest hash value under many different seeds, and the share of positions where two signatures agree estimates how much the two shingle sets overlap.
+
+The tool uses 128 positions, and each stored value is the top 32 bits of the 64-bit minimum.
+
+SimHash, introduced by Moses Charikar, gives similar inputs similar bit patterns by a majority vote of bits, and the tool uses 64 bits written as 16 hexadecimal digits.
+
+The score of two operations is the fraction of agreeing MinHash positions, rounded to four decimal places, and a setting called the method may select minhash, simhash, or both, which takes the larger score.
+
+The default is minhash with a threshold of 0.85, and the Definition document notes that the right threshold depends on the team and will need tuning.
+
+When a scan holds more than 2000 operations, it does not compare every pair.
+
+It groups operations into 32 bands of four MinHash values each and compares only pairs that share a band or a specification hash.
+
+At 2000 operations or fewer, every pair is compared.
+
+Pairs are then classified.
+
+An exact duplicate is a pair with the same specification hash.
+
+A near duplicate is a pair with different specification hashes whose similarity score reaches the threshold.
+
+Other findings are an unparseable operation, an expired waiver, and an unknown library call warning.
+
+A waiver is a recorded permission that lets one known duplicate pass the check, and it names an owner, a reason, and an expiry date.
+
+Waivers may be written in a source comment or in a waiver file, and a waived finding stays visible and is marked waived.
+
+A waiver applies to a pair, so a waived copy does not hide the unwaived duplicates beside it.
+
+DATA FORMATS AND INTERFACES
+
+The program has five commands that work and one that does not.
+
+• hash fingerprints every operation in one or more files and writes a manifest.
+
+• diff compares two inputs, gives a one-word verdict, a similarity score, and, with the option show_parameters, the named differences.
+
+• scan_repository walks a folder, fingerprints every file it can read, and reports findings and a verdict of pass or fail.
+
+• validate_manifest checks a JSON document against the published manifest schema.
+
+• list_aliases prints the alias table.
+
+• serve is meant to start a web service, and it is not built.
+
+Every location argument accepts a local path, and a program built with the cloud features also accepts the addresses gs://bucket/path, s3://bucket/path, and abfss://container@account.dfs.core.windows.net/path, where the short form abfss://container/path takes its account from the standard environment variable of Azure.
+
+Output formats are json and text for every command, and dot and sarif for scans.
+
+DOT is a plain text language for describing graphs.
+
+SARIF 2.1.0 is the open standard for exchanging the results of static analysis tools, and its use lets code hosting services display the findings beside the code.
+
+Eleven JSON schemas are published in the schemas folder, one for each document the tool reads or writes, including the fingerprint manifest, the scan report, the difference report, the alias table, the waiver file, and the error response.
+
+A test checks that every document the tool writes validates against its schema.
+
+Exit codes let a build job act on the result.
+
+• 0 means success.
+
+• 1 means a finding or a failed gate, such as the option fail_on_near_duplicate or fail_on_unparseable.
+
+• 2 means a configuration or schema error.
+
+• 3 means an unreadable input or location.
+
+• 4 means an internal error.
+
+Every run ends with one JSON log line on standard error, which is the stream where a program writes its log lines, and the option log_level error silences it.
+
+Two options exceed what the Specification first asked for.
+
+The option current_date fixes the date used for waivers, so that tests and recorded cases are repeatable, and no_starter_alias_table runs without the starter table.
+
+IMPLEMENTATION
+
+The tool is one Rust crate that builds a library and a command-line program, using the Rust edition 2024.
+
+A crate is Rust's word for a package of code.
+
+The source in the src folder is about 4,900 lines of Rust by the author's own count, the modules are named in whole English words, and the Refinement document reports that no file exceeds 500 lines.
+
+The main dependencies are clap for the command line, rustpython-parser, sqlparser, serde and serde_json for JSON, sha2 for SHA-256, and jsonschema for checking documents against schemas, with proptest for property tests during development.
+
+The optional cloud adapters add the object_store crate, which is licensed Apache-2.0, the tokio crate for a small one-thread runtime, and the futures crate, and these are compiled only when one of the build features google_cloud, amazon_web_services, or microsoft_azure is chosen.
+
+The default build gains no dependency, and the core never names a cloud vendor, because each platform has its own file that is the only place its builder is named.
+
+Each adapter uses the standard credential search of its own platform, so the core never sees a credential, and the error messages name the location and never copy the text of a store error, which could carry a token.
+
+A reading of an object asks for its size first with a request that fetches no bytes, so an object larger than the size limit is refused with the usual file_too_large warning without being read.
+
+The choice of the Python parser was measured and not assumed.
+
+The Refinement document records that two candidates were built into a throw-away probe program in release mode: rustpython-parser, which is written entirely in Rust, and tree-sitter-python, a Rust binding to a parser written in C.
+
+On a file of 1400 lines rustpython-parser took 3.5 milliseconds and tree-sitter-python took 5.8 milliseconds.
+
+These are single timings from the build machine and are quoted here from the Refinement document, and the author did not repeat them.
+
+The deciding difference was not speed.
+
+The rustpython-parser refused Python 2 text, whereas tree-sitter-python accepted it without flagging an error and would have produced a wrong tree with no sign of trouble.
+
+The tool prefers an honest warning to a quietly wrong answer.
+
+The cost is that rustpython-parser stops at the first syntax error, so a file with one bad line gives no operations at all.
+
+The program refuses to fail badly on hostile input.
+
+The Refinement document reports that a text of 400000 additions in a row overflowed the stack and aborted the process with exit code 134 during testing.
+
+The fix measures bracket depth and the length of operator, call, and attribute chains before parsing, and it refuses the text with an unparseable_operation warning.
+
+The program also runs on a thread with a 256 megabyte stack and a silent panic hook, and a panic gives exit code 4 and one short line.
+
+Every line of Rust carries a comment above it in plain English that states its purpose, following the author's English Readable Code rule, and the Completion document reports that the checker for that rule found 0 violations.
+
+TESTING METHOD
+
+The tests use two schools of test-driven development, and both are required by the project rules.
+
+The Chicago school tests real parts working together and checks their results.
+
+The London school tests one part against stand-in fakes called mocks and checks how the part talks to them.
+
+A property test states a rule that must hold for many generated inputs and lets a tool search for a counterexample.
+
+A conformance suite is a fixed set of inputs and expected outputs that must be reproduced byte for byte.
+
+The Completion document lists the 34 tests of the default build this way, and 15 more cloud storage tests exist only when a cloud feature is built.
+
+• 14 Chicago style tests in the file chicago_core, covering renaming, reordering, constants, library equivalents, hand-written z-scores, known digests, reproducible similarity values, the threshold, named drift, waiver rules, unparseable input, modern Python syntax, and alias table rules.
+
+• 6 London style tests in the file london_boundaries, using an in-memory storage fake that records its calls, a counting clock, and captured output streams.
+
+• 5 property tests in the file property_tests, with 64 generated cases each, checking that renaming and operand permutation never change a hash, that normalization is idempotent (applying it twice gives the same result as once), that classification is symmetric, and that arbitrary text and bytes never make a parser panic.
+
+• 3 input and schema tests in the file inputs_and_schemas, covering ONNX and TensorFlow graph files, SQL cases, and schema validation of every written document.
+
+• 4 location parsing tests in the file location_parsing, covering good and bad forms of the three cloud addresses, trailing slashes, empty paths, and path traversal, where a dotted path segment is refused.
+
+• 1 conformance test that replays 26 recorded cases, each twice, and compares the bytes.
+
+• 15 cloud storage tests in the file cloud_storage, built only with a cloud feature, which use a simulated store held in memory and never touch a network.
+
+These cover the same input read through a gs, an s3, and an abfss address and through the local path, the exact paths asked of a hand-written recording fake, listing order and ignore patterns, writing and reading back, a missing object, denied access with a secret that must not appear in any output, missing credentials, bad locations that must open no store, an oversized object that is asked about and not read, local paths passing through unchanged, and the wiring of each platform file with fake test keys.
+
+In an earlier build the identifier of a finding and the order of the findings differed between a local path and a cloud address, because the identifier was a hash of the full member locations. That was found while checking the adapters, it was captured as the test test_finding_identifiers_do_not_depend_on_the_scan_root, and it was fixed by hashing and sorting the locations taken below the scan root, so a scan of the same files now gives the same identifiers in the same order wherever the files are read from.
+
+The 26 cases live in the conformance folder, and each holds an arguments file, an expected output file, and an expected exit code file.
+
+They were recorded from the release program by a script, and the Demonstration document says a person must read the recorded output before it is committed.
+
+This matters for how the result is read: a recorded case proves that the output has not changed since it was recorded, and it does not by itself prove that the recorded output was right.
+
+The ONNX and TensorFlow graph inputs used in the tests are small files made by a test-side encoder, and no real exported model has been tried.
+
+RESULTS AND MEASUREMENTS
+
+Every figure in this section is labeled as run by the author for this paper or as quoted from the project documents.
+
+Run by the author on 2026-12-23, on a Linux computer with kernel 7.0.0-48-generic and 20 logical processors, using the release build.
+
+• The command cargo test ran 34 tests across the six test files, and all 34 passed: 14, 1, 3, 4, 6, and 5 tests respectively for chicago_core, conformance_suite, inputs_and_schemas, location_parsing, london_boundaries, and property_tests.
+
+• The command cargo test --all-features ran 49 tests, which are those 34 and the 15 of cloud_storage, and all 49 passed.
+
+• The commands cargo build --release and cargo build --release --all-features both finished without errors.
+
+• Hashing conformance/inputs/sample_standardize_training.py (which calls the scikit-learn StandardScaler), sample_standardize_handwritten.py (hand-written arithmetic), and sample_standardize_window.sql (an SQL window query) each printed the same short hash, sha256:45e46117090f, with the recognition source alias_table for the first and pattern_recognizer for the other two.
+
+• Hashing sample_standardize_sample_deviation.py, which divides by n minus one, gave a different hash, sha256:251a2a5de0cd.
+
+• Scanning the 15 files in conformance/inputs found 13 operations, and listed 5 exact duplicate findings, with the waived one marked, 3 near duplicate findings including one waived, 2 unparseable operation findings, and 4 warnings about files it could not fully read.
+
+The scan verdict was pass and the exit code was 0, because no failing gate option was given, and the next two items show how a gate changes that.
+
+• The same scan with the option fail_on_near_duplicate exited with code 1.
+
+• The same scan with the date 2028-01-01 added an expired_waiver finding, because the source-comment waiver in sample_waived_duplicate.py had expired by then.
+
+• A text of 400000 additions in a row, which the author generated, gave one unparseable_operation warning and exit code 0, not a crash.
+
+• The command serve printed that it is not built and exited with 2, and in the default build a cloud address such as gs://bucket/a.py printed that no cloud adapter is built and exited with 3.
+
+Timing, one kind of input only.
+
+The author generated 1000 small Python files, each holding one hand-written z-score with different names, and ran scan_repository on the folder with the release program three times.
+
+The wall times were 0.26, 0.36, and 0.27 seconds.
+
+The Refinement document reports 0.27 seconds for a similar scan of 1000 small files, which agrees with the lower runs.
+
+These are three timings of one synthetic input on one machine, and they are not a promise for real repositories, which are larger and more varied.
+
+Quoted from the project documents, not rerun by the author.
+
+• With the cloud features built, the address gs://bucket/../a.py and the address abfss://box@evil.example.com/a.py were each refused with exit code 3 before any network use, and hashing a local file reproduced the recorded conformance output byte for byte.
+
+• The English Readable Code checker reported 0 violations over every Rust file in src and tests, including the new files.
+
+• Clippy, the Rust style checker, reported 0 warnings with the default features and with all features.
+
+• The probe timings of the two Python parsers, given in the section named Implementation.
+
+• The test scope: the Completion document states that this was one full run of the suite on one machine and not a ten percent mini-regression.
+
+A worked example
+
+The following is a real example using the files shipped in the conformance folder.
+
+The first file calls the scikit-learn StandardScaler.
+
+The file sample_standardize_training.py holds this function.
+
+def standardize_training(features):
+
+    scaler = StandardScaler(with_mean=True, with_std=True)
+
+    return scaler.fit_transform(features)
+
+The file sample_standardize_handwritten.py holds the same idea written out by hand, with different names and layout.
+
+def standardize_by_hand(column_values):
+
+    average = np.mean(column_values)
+
+    spread = np.std(column_values)
+
+    return (column_values - average) / spread
+
+The file sample_standardize_window.sql holds the idea again, in SQL.
+
+SELECT order_identifier, (price - AVG(price) OVER ()) / STDDEV_POP(price) OVER () AS price_scaled FROM orders
+
+The command is run from the root of the repository, once for each file.
+
+target/release/operation_fingerprint hash conformance/inputs/sample_standardize_handwritten.py --output_format text
+
+The real output is the following.
+
+operation_fingerprint manifest: 1 operations, 0 warnings
+
+sha256:45e46117090f  z_score_normalize  conformance/inputs/sample_standardize_handwritten.py:4-8  pattern_recognizer
+
+The same command on the training file printed the same short hash, sha256:45e46117090f, with the recognition source alias_table.
+
+The same command on the SQL file printed the same short hash again, with the recognition source pattern_recognizer.
+
+The full specification hash of the hand-written function, from the JSON output, is sha256:45e46117090ff29e7b59e3a5c1c692b1213e9c811e934e012f17a56dee6a537c.
+
+Its canonical description reads, in part, operation type z_score_normalize, state mode dynamic_statistics, and parameters delta_degrees_of_freedom 0, epsilon 0, with_mean true, and with_standard_deviation true.
+
+Three spellings in two languages therefore give one specification hash, which is the behaviour the tool exists to provide.
+
+The syntax tree hash is a different matter: it covers the shape of the code, so it is not expected to match across languages.
+
+Now the drift case.
+
+The file sample_standardize_sample_deviation.py divides by the sample standard deviation, which uses n minus one.
+
+The command is the following.
+
+target/release/operation_fingerprint diff conformance/inputs/sample_standardize_training.py conformance/inputs/sample_standardize_sample_deviation.py --output_format text --show_parameters
+
+The real output is the following, and the exit code was 1.
+
+verdict: parameter_drift
+
+similarity_score: 0.875
+
+parameter delta_degrees_of_freedom: 0 against 1 - delta_degrees_of_freedom 0 means population standard deviation, which divides by the count n, while 1 means sample standard deviation, which divides by n minus one
+
+The reviewer is told the exact setting that differs and what each value means.
+
+The same command on conformance/inputs/sample_resize_bilinear.py and sample_resize_nearest.py, which differ only in the interpolation argument of cv2.resize, printed verdict parameter_drift, a similarity score of 0.8571, and a line naming the parameter interpolation with the values bilinear and nearest.
+
+In the scan of the same folder, the hand-written z-score and the sample-deviation z-score are reported as a near duplicate with score 0.875, the same number that the diff command prints for that pair.
+
+An earlier build scored scan pairs by their sketches alone, and reported 1 for this pair while the diff command reported 0.875.
+
+That disagreement was found while writing this paper, was captured as the test test_scan_and_diff_scores_agree, and was fixed by giving both commands one shared scoring rule.
+
+The rule is that two operations of the same type are scored by the share of agreeing description items, and operations of different types are scored by their sketches.
+
+The classification as near duplicate, and not exact duplicate, is correct, because the specification hashes differ.
+
+LIMITATIONS AND WHAT IS NOT BUILT
+
+This is version 0.1.0, and the Completion document lists the following items as NOT BUILT, meaning planned and absent.
+
+• The serve command and its REST service, where REST means a web interface in the style of Representational State Transfer.
+
+The command prints a not built message and exits with 2.
+
+• Any test against a real cloud.
+
+The adapters for Google Cloud, Amazon Web Services, and Microsoft Azure are built behind optional build features, and they were tested only against a simulated store in memory.
+
+Real credentials, real permission rules, real listing behavior, and real network failures were never exercised, so the status of each platform is adapter built, translation tested against a simulated store only, and real-cloud tests not run.
+
+No platform is claimed as supported or tested against its real cloud.
+
+In the default build, addresses starting with gs, s3, and abfss print a message that names the three build features and exit with 3, so only local disk is usable.
+
+• The secret store adapter.
+
+• The thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
+
+• Observability beyond one JSON log line and one summary line, meaning no tracing and no metrics.
+
+• The run-time limit option.
+
+• Tests on four platforms.
+
+The program has been built and tested on one Linux machine only.
+
+Other Linux distributions, macOS, and Windows are untested, so the claim of identical output on every platform is a design goal and has not been demonstrated.
+
+• A software bill of materials and release signatures.
+
+The Completion document and the Refinement document also list known limits that affect how far the results can be trusted.
+
+• Only Python files with valid syntax are read, and one syntax error loses the whole file.
+
+Python 2 text is refused.
+
+• Without an alias table entry, only the z-score and min-max scaling patterns are recognized.
+
+A function is summarized by its primary recognized call, so extra code beside it is ignored.
+
+• The method form of the standard deviation with no ddof (delta degrees of freedom) argument is recorded as unspecified, because numpy defaults to zero and pandas to one, and the tool refuses to guess.
+
+• The ONNX and TensorFlow readers were tested only on small files made by a test-side encoder, and not on real exported models.
+
+Real models may use features the readers do not handle.
+
+• The summary line on standard error reports files_scanned as 0 for the hash command, because that counter is not wired in for it.
+
+The author saw this in the log lines shown by the commands above.
+
+• The timing is a small measurement: 0.27 seconds for 1000 files in the project documents, and 0.26, 0.36, and 0.27 seconds in the author's three runs, all on one synthetic input.
+
+The run-time limit was not measured on a large repository.
+
+• The conformance cases are snapshots of the program's own output, read by a person when recorded, and they show that behaviour has not changed, which is weaker than showing that it is right.
+
+• No false-alarm rate has been measured on real repositories.
+
+The Definition document says the concept would be proved wrong if teams ignored near-duplicate warnings because too many were false alarms, and version 0.1.0 has no evidence on that question.
+
+• The alias table is a starter of 24 entries, so a library not in it is reported as an unknown library call and is not fingerprinted by meaning.
+
+The Refinement document lists decisions for the owner to review, and they are open choices.
+
+• Integer and decimal equality, so that 1 and 1.0 are one constant.
+
+• Leaving recognition_source out of the specification hash.
+
+• Replacing names assigned once by their values before hashing.
+
+• Applying a waiver to a pair and not to a whole cluster.
+
+• Extra alias table fields beyond the Specification: positional_parameters, data_argument_count, ignored_parameters, and value_renames.
+
+• Scoring same-type comparisons by equal description fields.
+
+The question of the cloud adapters is answered in code and not yet in practice, because no test touched a real cloud.
+
+Questions about the serve command and the thin libraries stay open because they were not built.
+
+REPRODUCING THE RESULTS
+
+The commands below were run by the author and work from the root of the repository, which needs the Rust toolchain.
+
+The first two build the program and run the 34 tests of the default build.
+
+cargo build --release
+
+cargo test
+
+Fingerprint one operation.
+
+target/release/operation_fingerprint hash conformance/inputs/sample_standardize_training.py --output_format text
+
+Name the drift between two resize operations.
+
+target/release/operation_fingerprint diff conformance/inputs/sample_resize_bilinear.py conformance/inputs/sample_resize_nearest.py --output_format text --show_parameters
+
+Scan the example collection, then fail the check on near duplicates, then see the waiver expire.
+
+target/release/operation_fingerprint scan_repository conformance/inputs --output_format text --current_date 2026-12-23
+
+target/release/operation_fingerprint scan_repository conformance/inputs --output_format text --current_date 2026-12-23 --fail_on_near_duplicate
+
+target/release/operation_fingerprint scan_repository conformance/inputs --output_format text --current_date 2028-01-01
+
+Check that the unbuilt parts are honest about it.
+
+target/release/operation_fingerprint serve
+
+target/release/operation_fingerprint hash gs://bucket/a.py
+
+Repeat the timing, which writes 1000 files into a folder named many_files, scans it, and shows the wall time.
+
+python3 -c "import os; os.makedirs('many_files', exist_ok=True); [open('many_files/file_%d.py' % i, 'w').write('import numpy as np\n\n\ndef f_%d(c):\n    m = np.mean(c)\n    return (c - m) / np.std(c)\n' % (i, i)) for i in range(1000)]"
+
+time target/release/operation_fingerprint scan_repository many_files --output_format json --log_level error
+
+Expect a time near a third of a second on a similar machine, and expect it to differ on yours.
+
+Last, build with the optional cloud adapters and run their 49 tests, which use a simulated store and make no network call.
+
+cargo build --release --all-features
+
+cargo test --all-features
+
+After that build, do not give the program a real cloud address unless you mean to use your own credentials, because the program built with the cloud features will contact that cloud.
+
+CONCLUSION
+
+operation_fingerprint version 0.1.0 is a small, open, deterministic tool that answers one question well: has this preprocessing step already been written, and does the copy do the same thing?
+
+It reduces operations to a canonical description before hashing, so renaming, reordering, relayout, and a change of library do not hide a duplicate, and it names the exact setting when two copies disagree.
+
+It reads code and graphs as data and never runs them, it uses visible algorithms with no learned weights, and it says so plainly when it cannot read something.
+
+The evidence is real but modest: 34 tests passing in the default build and 49 with the cloud adapters, all on one Linux machine, 26 recorded cases, a shipped example collection in which the planted pairs are found, and timings of a third of a second for 1000 small files.
+
+What remains is equally plain: real-model graph tests, other platforms, tests of the cloud adapters against real clouds, the web service, the libraries for other languages, and measurement of false alarms on real repositories.
+
+REFERENCES
+
+• National Institute of Standards and Technology. Secure Hash Standard (SHS), Federal Information Processing Standards Publication 180-4. The definition of SHA-256.
+
+• Andrei Z. Broder. On the resemblance and containment of documents. 1997. The introduction of MinHash.
+
+• Moses S. Charikar. Similarity estimation techniques from rounding algorithms. Proceedings of the Symposium on Theory of Computing, 2002. The introduction of SimHash.
+
+• OASIS. Static Analysis Results Interchange Format (SARIF) Version 2.1.0. The format used for scan output.
+
+• The Apache Software Foundation. Apache License, Version 2.0.
+
+• Guy L. Steele Jr., Doug Lea, and Christine H. Flood. Fast splittable pseudorandom number generators. 2014. The source of the SplitMix generator whose finishing function the tool uses.
+
+Copyright (C) 2026 by D. R. Dison (LinkedIn) All rights reserved. No part of this work may be reproduced, stored in a retrieval system, or transmitted in any form or by any means, electronic, mechanical, photocopying, recording, or otherwise, without the prior written permission of the publisher, D. R. Dison, except as provided by U.S. Copyright Law or for the use of brief quotations in a review. Acknowledgment: This work was produced with the aid of various technological tools, including Work Processing Tools (WPT), Desktop Publishing Tools (DPT), Image Processing Tools (IPT), and Artificial Intelligence Tools (AIT).

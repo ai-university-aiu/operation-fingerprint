@@ -2,7 +2,7 @@
   "files_scanned": 15,
   "findings": [
     {
-      "finding_identifier": "finding_5c4c472ce8aed497",
+      "finding_identifier": "finding_63ca8ce2a7ddb62c",
       "finding_kind": "exact_duplicate",
       "members": [
         {
@@ -29,7 +29,7 @@
       "waived": false
     },
     {
-      "finding_identifier": "finding_2654463767ad24f9",
+      "finding_identifier": "finding_616327eb19c6a494",
       "finding_kind": "exact_duplicate",
       "members": [
         {
@@ -56,7 +56,7 @@
       "waived": false
     },
     {
-      "finding_identifier": "finding_cf5e85c9cb574610",
+      "finding_identifier": "finding_4a1e63beb3a548d7",
       "finding_kind": "exact_duplicate",
       "members": [
         {
@@ -101,7 +101,7 @@
       "waived": false
     },
     {
-      "finding_identifier": "finding_f7c0e0354f6bdd9c",
+      "finding_identifier": "finding_5ce775777f253762",
       "finding_kind": "exact_duplicate",
       "members": [
         {
@@ -156,7 +156,7 @@
       "waiver_reference": "comment:conformance/inputs/sample_waived_duplicate.py:4"
     },
     {
-      "finding_identifier": "finding_f1fc29c6bb334d57",
+      "finding_identifier": "finding_e575dfd02f232fb1",
       "finding_kind": "exact_duplicate",
       "members": [
         {
@@ -183,7 +183,7 @@
       "waived": false
     },
     {
-      "finding_identifier": "finding_996f1a9da628af70",
+      "finding_identifier": "finding_d7f862a7454c72e5",
       "finding_kind": "near_duplicate",
       "members": [
         {
@@ -246,7 +246,7 @@
       "waived": false
     },
     {
-      "finding_identifier": "finding_0e5635c20a355dfb",
+      "finding_identifier": "finding_af977d4525b93689",
       "finding_kind": "near_duplicate",
       "members": [
         {
@@ -309,7 +309,7 @@
       "waived": false
     },
     {
-      "finding_identifier": "finding_3eea0826bcf461d9",
+      "finding_identifier": "finding_90c8d7cea28cfff2",
       "finding_kind": "near_duplicate",
       "members": [
         {
@@ -346,7 +346,7 @@
       "waiver_reference": "comment:conformance/inputs/sample_waived_duplicate.py:4"
     },
     {
-      "finding_identifier": "finding_a77f7eeac9d3331f",
+      "finding_identifier": "finding_fe4a140cf212b9a4",
       "finding_kind": "unparseable_operation",
       "members": [
         {
@@ -363,7 +363,7 @@
       "waived": false
     },
     {
-      "finding_identifier": "finding_86a3ca0cf065453d",
+      "finding_identifier": "finding_0f58f40ae210053c",
       "finding_kind": "unparseable_operation",
       "members": [
         {

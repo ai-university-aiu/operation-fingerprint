@@ -91,6 +91,16 @@ fn repository_scanner_clean_path(path: &str) -> String {
     path.trim().trim_start_matches("./").to_string()
 }
 
+// Define a function called repository_scanner_relative with a location and the scan root - Purpose: Give the part of a location below the scan root, so that the same files scanned through a local path or a cloud address are named alike
+fn repository_scanner_relative(location: &str, root: &str) -> String {
+    // Normalize the root - Purpose: Match it with or without a trailing slash and a leading dot-slash
+    let prefix = format!("{}/", root.trim().trim_start_matches("./").trim_end_matches('/'));
+    // Normalize the location the same way - Purpose: Compare like with like
+    let cleaned = location.trim().trim_start_matches("./");
+    // Return the part below the root, or the whole location when it lies elsewhere - Purpose: Baseline records keep their own recorded location
+    cleaned.strip_prefix(prefix.as_str()).unwrap_or(cleaned).to_string()
+}
+
 // Define a function called repository_scanner_severity with a kind - Purpose: Give each finding kind its severity
 fn repository_scanner_severity(kind: &str) -> &'static str {
     // Conditional block: choose by kind - Purpose: Exact duplicates are errors, the rest need a look
@@ -114,7 +124,7 @@ fn repository_scanner_waiver_for(members: &[&FingerprintRecord], kind: &str, set
 }
 
 // Define a function called repository_scanner_build_findings with the records, pair results and settings - Purpose: Turn pair classes into cluster findings
-pub fn repository_scanner_build_findings(records: &[FingerprintRecord], pairs: &[(usize, usize, PairClass, f64)], settings: &Settings) -> Vec<Finding> {
+pub fn repository_scanner_build_findings(records: &[FingerprintRecord], pairs: &[(usize, usize, PairClass, f64)], settings: &Settings, root: &str) -> Vec<Finding> {
     // Create the findings list - Purpose: Collect results
     let mut findings = Vec::new();
     // Loop block: for each class and each waived state, cluster the matching pairs - Purpose: A waived copy must not hide the unwaived duplicates beside it
@@ -129,14 +139,14 @@ pub fn repository_scanner_build_findings(records: &[FingerprintRecord], pairs: &
         for cluster in matching_build_clusters(records.len(), &links) {
             // Gather the member records - Purpose: Read their data
             let mut members: Vec<&FingerprintRecord> = cluster.iter().map(|index| &records[*index]).collect();
-            // Sort by location - Purpose: Stable order
-            members.sort_by(|left, right| left.source_location.cmp(&right.source_location));
+            // Sort by location below the scan root - Purpose: Stable order that does not depend on how the root is written
+            members.sort_by_key(|record| (repository_scanner_relative(&record.source_location.location, root), record.source_location.start_line, record.source_location.end_line));
             // Compute the lowest pair score inside the cluster - Purpose: Honest score for chains
             let score = selected.iter().filter(|pair| cluster.contains(&pair.0) && cluster.contains(&pair.1)).map(|pair| pair.3).fold(1.0, f64::min);
             // Look for the waiver reference - Purpose: Waived findings stay visible and name their waiver
             let waiver = if waived { repository_scanner_waiver_for(&members, kind, settings) } else { None };
             // Build the identifier from the kind and members - Purpose: Content-based and stable
-            let seed = format!("{kind}|{waived}|{}", members.iter().map(|record| format!("{}@{}:{}", record.fingerprint_identifier, record.source_location.location, record.source_location.start_line)).collect::<Vec<_>>().join("|"));
+            let seed = format!("{kind}|{waived}|{}", members.iter().map(|record| format!("{}@{}:{}", record.fingerprint_identifier, repository_scanner_relative(&record.source_location.location, root), record.source_location.start_line)).collect::<Vec<_>>().join("|"));
             // Add the finding - Purpose: Keep it
             findings.push(Finding { finding_identifier: format!("finding_{}", &hashing_sha256_hex(seed.as_bytes())[..16]), finding_kind: kind.to_string(), severity: repository_scanner_severity(kind).to_string(), members: members.iter().map(|record| repository_scanner_member(record)).collect(), similarity_score: similarity_round(score), waived, waiver_reference: waiver });
         }
@@ -146,11 +156,11 @@ pub fn repository_scanner_build_findings(records: &[FingerprintRecord], pairs: &
 }
 
 // Define a function called repository_scanner_warning_findings with records and warnings - Purpose: Raise findings for unparseable code and expired waivers
-fn repository_scanner_warning_findings(records: &[FingerprintRecord], warnings: &[WarningRecord]) -> Vec<Finding> {
+fn repository_scanner_warning_findings(records: &[FingerprintRecord], warnings: &[WarningRecord], root: &str) -> Vec<Finding> {
     // Collect warnings from the files and from the records - Purpose: Expired waivers sit on records
     let all: Vec<&WarningRecord> = warnings.iter().chain(records.iter().flat_map(|record| record.warnings.iter())).filter(|warning| ["unparseable_operation", "dynamic_reflection", "expired_waiver"].contains(&warning.warning_code.as_str())).collect();
     // Build one finding per warning with a location - Purpose: Each is reported individually
-    all.into_iter().filter_map(|warning| { let location = warning.source_location.clone()?; let kind = if warning.warning_code == "expired_waiver" { "expired_waiver" } else { "unparseable_operation" }; let seed = format!("{kind}|{}|{}|{}", location.location, location.start_line, warning.message); Some(Finding { finding_identifier: format!("finding_{}", &hashing_sha256_hex(seed.as_bytes())[..16]), finding_kind: kind.to_string(), severity: repository_scanner_severity(kind).to_string(), members: vec![FindingMember { fingerprint_identifier: None, source_location: location }], similarity_score: 0.0, waived: false, waiver_reference: None }) }).collect()
+    all.into_iter().filter_map(|warning| { let location = warning.source_location.clone()?; let kind = if warning.warning_code == "expired_waiver" { "expired_waiver" } else { "unparseable_operation" }; let seed = format!("{kind}|{}|{}|{}", repository_scanner_relative(&location.location, root), location.start_line, warning.message); Some(Finding { finding_identifier: format!("finding_{}", &hashing_sha256_hex(seed.as_bytes())[..16]), finding_kind: kind.to_string(), severity: repository_scanner_severity(kind).to_string(), members: vec![FindingMember { fingerprint_identifier: None, source_location: location }], similarity_score: 0.0, waived: false, waiver_reference: None }) }).collect()
 }
 
 // Define a function called repository_scanner_decide_exit_code with the findings and settings - Purpose: Turn unwaived findings into the gate result
@@ -204,11 +214,11 @@ pub fn repository_scanner_scan_repository(root: &str, options: &ScanOptions, set
         if class != PairClass::Distinct { pairs.push((left, right, class, score)); }
     }
     // Build the findings - Purpose: One per cluster
-    let mut findings = repository_scanner_build_findings(&records, &pairs, settings);
+    let mut findings = repository_scanner_build_findings(&records, &pairs, settings, root);
     // Add warning findings - Purpose: Unparseable code and expired waivers
-    findings.extend(repository_scanner_warning_findings(&records[..scanned_count], &warnings));
-    // Sort the findings by kind, first location and identifier - Purpose: Output independent of discovery order
-    findings.sort_by(|left, right| (&left.finding_kind, &left.members[0].source_location, &left.finding_identifier).cmp(&(&right.finding_kind, &right.members[0].source_location, &right.finding_identifier)));
+    findings.extend(repository_scanner_warning_findings(&records[..scanned_count], &warnings, root));
+    // Sort the findings by kind, first location below the scan root and identifier - Purpose: Output independent of discovery order and of how the root is written
+    findings.sort_by_key(|finding| (finding.finding_kind.clone(), repository_scanner_relative(&finding.members[0].source_location.location, root), finding.members[0].source_location.start_line, finding.finding_identifier.clone()));
     // Sort the warnings - Purpose: Stable output
     warnings.sort();
     // Decide the gate - Purpose: Exit code one means fail

@@ -33,7 +33,7 @@
             "text": "exact_duplicate involving 2 operation(s), similarity score 1"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_5c4c472ce8aed497"
+            "findingIdentifier": "finding_63ca8ce2a7ddb62c"
           },
           "ruleId": "exact_duplicate"
         },
@@ -67,7 +67,7 @@
             "text": "exact_duplicate involving 2 operation(s), similarity score 1"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_2654463767ad24f9"
+            "findingIdentifier": "finding_616327eb19c6a494"
           },
           "ruleId": "exact_duplicate"
         },
@@ -123,7 +123,7 @@
             "text": "exact_duplicate involving 4 operation(s), similarity score 1"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_cf5e85c9cb574610"
+            "findingIdentifier": "finding_4a1e63beb3a548d7"
           },
           "ruleId": "exact_duplicate"
         },
@@ -190,7 +190,7 @@
             "text": "exact_duplicate involving 5 operation(s), similarity score 1"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_f7c0e0354f6bdd9c"
+            "findingIdentifier": "finding_5ce775777f253762"
           },
           "ruleId": "exact_duplicate",
           "suppressions": [
@@ -230,7 +230,7 @@
             "text": "exact_duplicate involving 2 operation(s), similarity score 1"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_f1fc29c6bb334d57"
+            "findingIdentifier": "finding_e575dfd02f232fb1"
           },
           "ruleId": "exact_duplicate"
         },
@@ -308,7 +308,7 @@
             "text": "near_duplicate involving 6 operation(s), similarity score 0.8571"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_996f1a9da628af70"
+            "findingIdentifier": "finding_d7f862a7454c72e5"
           },
           "ruleId": "near_duplicate"
         },
@@ -386,7 +386,7 @@
             "text": "near_duplicate involving 6 operation(s), similarity score 0.875"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_0e5635c20a355dfb"
+            "findingIdentifier": "finding_af977d4525b93689"
           },
           "ruleId": "near_duplicate"
         },
@@ -431,7 +431,7 @@
             "text": "near_duplicate involving 3 operation(s), similarity score 0.875"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_3eea0826bcf461d9"
+            "findingIdentifier": "finding_90c8d7cea28cfff2"
           },
           "ruleId": "near_duplicate",
           "suppressions": [
@@ -460,7 +460,7 @@
             "text": "unparseable_operation involving 1 operation(s), similarity score 0"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_a77f7eeac9d3331f"
+            "findingIdentifier": "finding_fe4a140cf212b9a4"
           },
           "ruleId": "unparseable_operation"
         },
@@ -483,7 +483,7 @@
             "text": "unparseable_operation involving 1 operation(s), similarity score 0"
           },
           "partialFingerprints": {
-            "findingIdentifier": "finding_86a3ca0cf065453d"
+            "findingIdentifier": "finding_0f58f40ae210053c"
           },
           "ruleId": "unparseable_operation"
         }
