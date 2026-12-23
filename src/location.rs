@@ -17,12 +17,68 @@ pub enum LocationPlatform {
 
 // Derive the usual traits for a parsed location - Purpose: Allow comparing and printing
 #[derive(Clone, Debug, PartialEq, Eq)]
-// Define the structure called ParsedLocation - Purpose: Split a location into a platform and a path
+// Define the structure called ParsedLocation - Purpose: Split a location into a platform, a container and a path
 pub struct ParsedLocation {
     // Field holding the platform - Purpose: Choose the adapter
     pub platform: LocationPlatform,
-    // Field holding the path - Purpose: Everything after the scheme
+    // Field holding the container - Purpose: The bucket or the blob container, empty for local paths
+    pub container: String,
+    // Field holding the account - Purpose: The Azure storage account when the address names it, otherwise empty
+    pub account: String,
+    // Field holding the path - Purpose: The object path inside the container without a trailing slash, or the whole local path
     pub path: String,
+    // Field holding the prefix - Purpose: The scheme and authority text so listings can be turned back into full addresses
+    pub prefix: String,
+}
+
+// Define a function called location_clean_path with the text after the container - Purpose: Reject dotted and empty segments and drop one trailing slash
+fn location_clean_path(text: &str, whole: &str) -> Outcome<String> {
+    // Drop trailing slashes - Purpose: A folder address with a trailing slash names the same folder
+    let trimmed = text.trim_end_matches('/');
+    // Conditional block: an empty path is the root of the container - Purpose: Listing the whole container is allowed
+    if trimmed.is_empty() { return Ok(String::new()); }
+    // Loop block: for each segment, check it - Purpose: Path traversal must never reach the store
+    for segment in trimmed.split('/') {
+        // Lowercase the segment - Purpose: Encoded dots are spelled with either letter case
+        let lower = segment.to_ascii_lowercase();
+        // Conditional block: empty or dotted segments are refused - Purpose: Dot segments could climb out of the intended folder
+        if segment.is_empty() || segment == "." || segment == ".." || lower == "%2e" || lower == "%2e%2e" || lower == ".%2e" || lower == "%2e." { return Err(error_model_location(&format!("the location {whole} has an empty or dotted path segment, which is refused"))); }
+    }
+    // Return the cleaned path - Purpose: Hand it to the caller
+    Ok(trimmed.to_string())
+}
+
+// Define a function called location_parse_cloud with a scheme, a platform and the text - Purpose: Split one cloud address into container, account and path
+fn location_parse_cloud(prefix: &str, platform: LocationPlatform, text: &str) -> Outcome<ParsedLocation> {
+    // Take the text after the scheme - Purpose: Work on the authority and the path
+    let rest = &text[prefix.len()..];
+    // Split at the first slash - Purpose: The authority names the container
+    let (authority, path_text) = rest.split_once('/').unwrap_or((rest, ""));
+    // Create the account variable - Purpose: Only Azure addresses may carry one
+    let mut account = String::new();
+    // Create the container variable - Purpose: Start from the whole authority
+    let mut container = authority.to_string();
+    // Conditional block: Azure addresses may read container at account host - Purpose: The documented abfss form
+    if platform == LocationPlatform::MicrosoftAzure && authority.contains('@') {
+        // Split at the at sign - Purpose: Container then host
+        let (name, host) = authority.split_once('@').unwrap_or((authority, ""));
+        // Remove the standard host suffix - Purpose: What remains is the account name
+        let Some(found) = host.strip_suffix(".dfs.core.windows.net") else { return Err(error_model_location(&format!("the location {text} must name its account as account.dfs.core.windows.net"))); };
+        // Conditional block: an account name has no dots and is not empty - Purpose: Refuse odd hosts
+        if found.is_empty() || found.contains('.') { return Err(error_model_location(&format!("the location {text} has an invalid account name"))); }
+        // Keep the parts - Purpose: Store them in the result
+        container = name.to_string();
+        // Keep the account - Purpose: Store it in the result
+        account = found.to_string();
+    }
+    // Conditional block: the container must be present and plain - Purpose: Never guess a missing container, never accept user names or ports
+    if container.is_empty() || container.contains('@') || container.contains(':') || container.contains('\\') { return Err(error_model_location(&format!("the location {text} has no valid container name"))); }
+    // Clean the path - Purpose: Reject traversal
+    let path = location_clean_path(path_text, text)?;
+    // Build the prefix - Purpose: Listings are turned back into full addresses
+    let full_prefix = format!("{}{}", prefix, authority);
+    // Return the parsed location - Purpose: Hand it to the caller
+    Ok(ParsedLocation { platform, container, account, path, prefix: full_prefix })
 }
 
 // Define a function called location_parse with a text - Purpose: Decide which platform a location names
@@ -33,11 +89,11 @@ pub fn location_parse(text: &str) -> Outcome<ParsedLocation> {
     let schemes = [("gs://", LocationPlatform::GoogleCloud), ("s3://", LocationPlatform::AmazonWebServices), ("abfss://", LocationPlatform::MicrosoftAzure)];
     // Loop block: for each scheme, check the prefix - Purpose: Recognize cloud addresses
     for (prefix, platform) in schemes {
-        // Conditional block: if the text starts with the scheme, then split it - Purpose: Return the platform and the rest
-        if let Some(rest) = text.strip_prefix(prefix) { return Ok(ParsedLocation { platform, path: rest.to_string() }); }
+        // Conditional block: if the text starts with the scheme, then split it - Purpose: Return the platform, container and path
+        if text.starts_with(prefix) { return location_parse_cloud(prefix, platform, text); }
     }
     // Return a local location - Purpose: Everything else is a local path
-    Ok(ParsedLocation { platform: LocationPlatform::Local, path: text.to_string() })
+    Ok(ParsedLocation { platform: LocationPlatform::Local, container: String::new(), account: String::new(), path: text.to_string(), prefix: String::new() })
 }
 
 // Define a function called location_glob_match with a pattern and a text - Purpose: Match text against a pattern where star means any characters

@@ -1,0 +1,488 @@
+3_Pseudocode_v4.txt
+Repository: operation-fingerprint - Version 4 - 2026-12-23
+
+PSEUDOCODE
+
+This document gives the algorithm of every command and gate of operation-fingerprint in English Readable Code (ERC), which is a formal notation that expresses logic as structured English sentences that can be mechanically translated into code.
+
+It is a stand-alone ERC specification, so it carries no Purpose clauses and no real programming-language code, and every function name begins with the name of the module that owns it.
+
+Names are lowercase snake_case, a block of several actions ends with its End sentence, and a one-action form such as "If X is true, then return Y to the calling function" stands alone as one sentence.
+
+THE COMMAND DISPATCHER
+
+Define a function called command_line_run with parameter arguments that performs the following operations:
+
+Call the function configuration_load with parameters arguments and the built-in defaults and store the result in settings.
+
+If settings is a configuration error, then return exit code two to the calling function.
+
+If the command name is equal to hash, then call the function fingerprinting_run_hash_command with parameter settings and store the result in exit_code.
+
+Else if the command name is equal to diff, then call the function difference_run_diff_command with parameter settings and store the result in exit_code.
+
+Else if the command name is equal to scan_repository, then call the function repository_scanner_scan_repository with parameter settings and store the result in exit_code.
+
+Otherwise, call the function for validate_manifest, list_aliases, or serve, named for the command, with parameter settings and store the result in exit_code.
+
+Return exit_code to the calling function.
+
+End the function definition.
+
+FINGERPRINTING A FILE
+
+Define a function called fingerprinting_fingerprint_file with parameters location and settings that performs the following operations:
+
+Create a list variable called fingerprint_records with initial value empty list.
+
+Create a list variable called warning_records with initial value empty list.
+
+Call the function storage_adapter_size with parameter location and store the result in object_size.
+
+If object_size is known and is greater than maximum_file_bytes in settings, then add a file_too_large warning for location to the end of warning_records, return both lists to the calling function, and do not read the object.
+
+Call the function storage_adapter_read_bytes with parameter location and store the result in file_bytes.
+
+If the length of file_bytes is greater than maximum_file_bytes in settings, then add a file_too_large warning for location to the end of warning_records and return both lists to the calling function.
+
+Call the function fingerprinting_choose_language with parameters location and file_bytes and store the result in language_name.
+
+If language_name is equal to unsupported, then add an unsupported_language warning for location to the end of warning_records and return both lists to the calling function.
+
+Call the function fingerprinting_extract_operations with parameters language_name and file_bytes and store the result in operation_candidates.
+
+For each candidate in operation_candidates, perform the following operations:
+
+If candidate is unreadable or uses dynamic reflection, then add an unparseable_operation warning with its location to the end of warning_records and skip to the next iteration of the loop.
+
+Call the function fingerprinting_fingerprint_candidate with parameters candidate and settings and store the result in fingerprint_record.
+
+Add fingerprint_record to the end of fingerprint_records.
+
+End the loop.
+
+Call the function waiver_apply_waivers with parameters fingerprint_records, warning_records, and settings.
+
+Sort fingerprint_records by fingerprint_identifier and then by location.
+
+Return fingerprint_records and warning_records to the calling function.
+
+End the function definition.
+
+Define a function called fingerprinting_fingerprint_candidate with parameters candidate and settings that performs the following operations:
+
+Call the function normalization_normalize_operation with parameters candidate and the alias table in settings and store the result in operation_description.
+
+Call the function hashing_compute_specification_hash with parameter operation_description and store the result in specification_hash.
+
+Call the function hashing_compute_syntax_tree_hash with parameter the normalized syntax tree of candidate and store the result in syntax_tree_hash.
+
+Call the function similarity_compute_vector with parameter the normalized syntax tree of candidate and store the result in similarity_vector.
+
+Hash specification_hash joined to syntax_tree_hash using Secure Hash Algorithm 256-bit (SHA-256) algorithm and store the result in fingerprint_identifier.
+
+Return the fingerprint record built from all of these values and the location of candidate to the calling function.
+
+End the function definition.
+
+Define a function called fingerprinting_run_hash_command with parameter settings that performs the following operations:
+
+Call the function fingerprinting_fingerprint_file for every input location in settings, and call report_writer_write_manifest with all records and warnings.
+
+If fail_on_unparseable is true and any warning is an unparseable_operation, then return exit code one to the calling function.
+
+Return exit code zero to the calling function.
+
+End the function definition.
+
+NORMALIZATION
+
+Define a function called normalization_normalize_operation with parameters candidate and alias_table that performs the following operations:
+
+Call the function normalization_rename_identifiers with parameter the syntax tree of candidate and store the result in renamed_tree.
+
+Call the function normalization_sort_commutative_operands with parameter renamed_tree and store the result in ordered_tree.
+
+Call the function alias_table_resolve with parameters the library calls in ordered_tree and alias_table and store the result in resolved_entry.
+
+If resolved_entry is found, then perform the following actions:
+
+Set operation_type to the operation_type of resolved_entry, and set parameters to the call arguments renamed by parameter_renames with gaps filled from default_parameters.
+
+Set recognition_source to alias_table.
+
+Otherwise, perform the following actions:
+
+Call the function pattern_recognizer_recognize_operation with parameter ordered_tree and store the result in recognized_pattern.
+
+Set operation_type and parameters from recognized_pattern, or to unclassified_function and the literal constants of ordered_tree when none is found.
+
+Set recognition_source to pattern_recognizer or unclassified to match.
+
+End the conditional block.
+
+For each parameter_name in the names of parameters, set its value to the result of calling normalization_normalize_constant with its value.
+
+Create a text variable called state_mode with initial value stateless.
+
+If ordered_tree uses numbers supplied as fixed constants, then set state_mode to frozen_statistics.
+
+If ordered_tree computes a statistic from the data it receives, then set state_mode to dynamic_statistics.
+
+Return the operation description built from operation_type, modality, the sorted input_schema, parameters, state_mode, and recognition_source to the calling function.
+
+End the function definition.
+
+Define a function called normalization_rename_identifiers with parameter syntax_tree that performs the following operations:
+
+Create a number variable called next_placeholder with initial value zero.
+
+For each variable name in syntax_tree in reading order, set it to the text placeholder joined to next_placeholder and reuse that text for every later use of the same name, adding one to next_placeholder after each new name.
+
+Remove every comment and every formatting detail from syntax_tree.
+
+Return syntax_tree to the calling function.
+
+End the function definition.
+
+Define a function called normalization_sort_commutative_operands with parameter syntax_tree that performs the following operations:
+
+For each node in syntax_tree from the leaves up to the root, perform the following operations:
+
+If node is addition, multiplication, minimum, maximum, logical and, logical or, or equality, then sort the operands of node by their canonical text in ascending order.
+
+End the loop.
+
+Return syntax_tree to the calling function.
+
+End the function definition.
+
+Define a function called normalization_normalize_constant with parameter value that performs the following operations:
+
+If value is a number, then return the shortest decimal text that reads back as exactly the same number, in scientific form when the exponent is below negative four or above fifteen, to the calling function.
+
+If value is text, then return value trimmed of whitespace, with option names in lowercase, to the calling function.
+
+Return value to the calling function.
+
+End the function definition.
+
+Define a function called alias_table_resolve with parameters library_calls and alias_table that performs the following operations:
+
+For each call in library_calls, perform the following operations:
+
+If any entry of alias_table has a library_name equal to the qualified name of call, then return that entry to the calling function.
+
+End the loop.
+
+Add an unknown_library_call warning for the first call in library_calls to the warning list.
+
+Return not found to the calling function.
+
+End the function definition.
+
+Define a function called pattern_recognizer_recognize_operation with parameter ordered_tree that performs the following operations:
+
+If ordered_tree divides the difference of a value and its mean by its standard deviation, then return the pattern z_score_normalize with its constants to the calling function.
+
+If ordered_tree divides the difference of a value and its minimum by the difference of its maximum and minimum, then return the pattern min_max_scale with its constants to the calling function.
+
+Return not found to the calling function.
+
+End the function definition.
+
+HASHING AND SIMILARITY
+
+Define a function called hashing_compute_specification_hash with parameter operation_description that performs the following operations:
+
+Order every object key in operation_description in ascending order of its text, and write it with no extra whitespace, with numbers in their normalized text, in Unicode Transformation Format 8-bit (UTF-8) encoding, storing the result in canonical_text.
+
+Hash canonical_text using SHA-256 algorithm and store the result in digest.
+
+Return the text sha256, a colon, and digest to the calling function.
+
+End the function definition.
+
+Define a function called hashing_compute_syntax_tree_hash with parameter normalized_tree that performs the following operations:
+
+Create a text variable called child_digests with initial value empty text.
+
+For each child in the children of normalized_tree, set child_digests to the concatenation of child_digests and the result of calling hashing_compute_syntax_tree_hash with child.
+
+Hash the kind of normalized_tree joined to its literal value joined to child_digests using SHA-256 algorithm and store the result in digest.
+
+Return digest to the calling function.
+
+End the function definition.
+
+Define a function called similarity_compute_vector with parameter normalized_tree that performs the following operations:
+
+Walk normalized_tree in a fixed order to list its node kinds, and store every window of three consecutive node kinds as a text in the list shingles.
+
+Create a list variable called minhash_signature with initial value empty list.
+
+Repeat the following steps exactly one hundred twenty-eight times:
+
+Add the smallest seeded hash of any shingle, using the fixed seed for this repetition, to the end of minhash_signature.
+
+End the loop.
+
+Set simhash_value to the sixty-four bit value whose bit at each position is one when, across all shingles, more shingle hashes hold a one at that position than a zero.
+
+Return the similarity vector built from similarity_version, minhash_signature, and simhash_value to the calling function.
+
+End the function definition.
+
+Define a function called similarity_compare_vectors with parameters left_vector, right_vector, and method that performs the following operations:
+
+Calculate the count of positions where the two minhash signatures agree divided by one hundred twenty-eight and store the result in minhash_score.
+
+Calculate sixty-four minus the number of differing bits of the two simhash values, divided by sixty-four, and store the result in simhash_score.
+
+If method is equal to minhash, then return minhash_score to the calling function.
+
+If method is equal to simhash, then return simhash_score to the calling function.
+
+Return the larger of minhash_score and simhash_score to the calling function.
+
+End the function definition.
+
+Define a function called similarity_find_candidate_pairs with parameter fingerprint_records that performs the following operations:
+
+Group fingerprint_records into buckets by specification_hash, and by each of thirty-two bands of four consecutive minhash values.
+
+Return every distinct pair of records that share a bucket to the calling function.
+
+End the function definition.
+
+MATCHING AND DIFFERENCES
+
+Define a function called matching_classify_pair with parameters left_record, right_record, threshold, and method that performs the following operations:
+
+If the specification_hash of the two records is equal, then return exact_duplicate with score one to the calling function.
+
+Call the function difference_pair_score with parameters the two operation descriptions, the two similarity vectors, and method and store the result in similarity_score.
+
+If the syntax_tree_hash of the two records is equal, then return structural_twin with similarity_score to the calling function.
+
+If similarity_score is greater than or equal to threshold, then return near_duplicate with similarity_score to the calling function.
+
+Return distinct with similarity_score to the calling function.
+
+End the function definition.
+
+Define a function called matching_build_clusters with parameter classified_pairs that performs the following operations:
+
+Create a list variable called clusters with initial value empty list.
+
+For each pair in classified_pairs that is not distinct, merge the clusters that hold either member of pair into one cluster, or start a new cluster when neither member is in a cluster.
+
+Return clusters with the members of each cluster sorted by fingerprint_identifier to the calling function.
+
+End the function definition.
+
+Define a function called difference_pair_score with parameters left_description, right_description, the two similarity vectors, and method that performs the following operations:
+
+If the operation_type of the two descriptions differs, then call the function similarity_compare_vectors with parameters the two similarity vectors and method and return the result to the calling function.
+
+Count the parameter names whose values differ, and count each of state_mode, modality, and input_schema that differs, and store the sum in differing_count.
+
+Count four fields plus the number of distinct parameter names and store the result in compared_count.
+
+Return one minus differing_count divided by compared_count to the calling function.
+
+End the function definition.
+
+This one score is used by both the scan and the diff command, so that they cannot disagree.
+
+Define a function called difference_compare_descriptions with parameters left_description, right_description, and alias_table that performs the following operations:
+
+Create a list variable called parameter_differences with initial value empty list.
+
+Create a list variable called field_differences with initial value empty list.
+
+If the operation_type of the two descriptions differs, then return the verdict different_operation to the calling function.
+
+For each parameter_name in the union of the parameter names of both descriptions, perform the following operations:
+
+If the value of parameter_name differs, then add the item built from parameter_name, both values, and the drift_explanation found in the drift_hints of the matching alias entry to the end of parameter_differences.
+
+End the loop.
+
+For each field_name in state_mode, modality, and input_schema, add an item built from field_name and both values to the end of field_differences whenever the two values differ.
+
+If both difference lists are empty, then return identical when the syntax tree hashes agree and equivalent otherwise to the calling function.
+
+If field_differences is not empty, then return the verdict structural_difference to the calling function.
+
+Return the verdict parameter_drift with both difference lists to the calling function.
+
+End the function definition.
+
+Define a function called difference_run_diff_command with parameter settings that performs the following operations:
+
+Call the function difference_compare_descriptions with the two inputs named in settings, call report_writer_write_difference_report with the result, and store the verdict in verdict.
+
+If verdict is identical or equivalent, then return exit code zero to the calling function.
+
+Return exit code one to the calling function.
+
+End the function definition.
+
+WAIVERS
+
+Define a function called waiver_apply_waivers with parameters fingerprint_records, warning_records, and settings that performs the following operations:
+
+For each waiver found in the source comments and the waiver file, perform the following operations:
+
+If the owner of waiver is empty, or its expires_at is missing or later than the current date plus maximum_waiver_days, then add an invalid_waiver warning to the end of warning_records and skip to the next iteration of the loop.
+
+If the expires_at of waiver is earlier than the current date, then add an expired_waiver warning to the end of warning_records and skip to the next iteration of the loop.
+
+Mark every record that waiver names as waived by waiver.
+
+End the loop.
+
+End the function definition.
+
+SCANNING A REPOSITORY
+
+Define a function called repository_scanner_scan_repository with parameter settings that performs the following operations:
+
+Call the function storage_adapter_list with parameters the root location and the ignore_patterns in settings and store the result in file_locations.
+
+Create a list variable called all_records with initial value empty list.
+
+For each file_location in file_locations, perform the following operations:
+
+Call the function fingerprinting_fingerprint_file with parameters file_location and settings, add every returned record to the end of all_records, and keep the returned warnings.
+
+End the loop.
+
+If settings names a baseline_manifest, then add every record of that manifest to the end of all_records, marked as baseline.
+
+Call the function similarity_find_candidate_pairs with parameter all_records and store the result in candidate_pairs.
+
+Call the function matching_classify_pair for every pair in candidate_pairs, then call matching_build_clusters with the results and store the result in clusters.
+
+Call the function repository_scanner_build_findings with parameters clusters, the kept warnings, and settings and store the result in findings.
+
+Call the function report_writer_write_scan_report with parameters findings and settings, in the output format that settings names.
+
+Call the function repository_scanner_decide_exit_code with parameters findings and settings and store the result in exit_code.
+
+Return exit_code to the calling function.
+
+End the function definition.
+
+Define a function called repository_scanner_decide_exit_code with parameters findings and settings that performs the following operations:
+
+For each finding in findings that is not waived, perform the following operations:
+
+If the finding_kind is exact_duplicate and fail_on_exact_duplicate or fail_on_near_duplicate is true, then return exit code one to the calling function.
+
+If the finding_kind is near_duplicate and fail_on_near_duplicate is true, then return exit code one to the calling function.
+
+If the finding_kind is unparseable_operation or expired_waiver and fail_on_unparseable is true, then return exit code one to the calling function.
+
+End the loop.
+
+Return exit code zero to the calling function.
+
+End the function definition.
+
+THE WEB SERVICE
+
+Define a function called rest_interface_handle_request with parameters request and settings that performs the following operations:
+
+If the service listens beyond the local machine and the bearer token in request, which is a secret string that proves the caller may use the service, does not match the stored token, then return a rejection with status unauthorized to the calling function.
+
+Call the function schema_registry_validate with parameters the body of request and the schema named for the route, and if the result is not valid, then return an error_response with the error_code invalid_request to the calling function.
+
+Call the matching command function for the route with the body of request and return its answer as JavaScript Object Notation (JSON), with the same fields the command writes, to the calling function.
+
+End the function definition.
+
+TESTS PLANNED FOR EACH PIECE
+
+• Dispatch, hashing, and scanning are checked by test_exit_codes_by_situation, test_manifest_reproducible, and test_planted_duplicates_found.
+
+• Normalization, alias, similarity, matching, and difference functions are checked by test_rename_changes_nothing, test_reorder_changes_nothing, test_library_equivalents_agree, test_threshold_respected, and test_drift_named.
+
+• Waiver and web service functions are checked by test_expired_waiver_void and test_rest_matches_command_line.
+
+CHANGES AT VERSION TWO
+
+The algorithms above were built and tested, and four of them changed while building.
+
+The changed functions are given here in the same notation, and where they disagree with the text above, this section wins.
+
+normalization_normalize_operation takes a candidate tree and returns an operation description.
+
+Normalize the statistics first, so that numpy mean, standard deviation, minimum and maximum calls, the statistics module, and the methods mean, std, min and max all become statistic nodes.
+
+Then inline every name that is bound exactly once at the top level of the function, and drop the binding, so that a mean stored in a variable and then used equals the mean written in place.
+
+Then normalize the constants, then rename identifiers to placeholder_1, placeholder_2 and so on in order of first appearance, then flatten and sort the operands of the commutative operations.
+
+Then ask the alias table to resolve the operation, and if it does not, ask the pattern recognizer, and if it does not, mark the operation unclassified.
+
+hashing_compute_specification_hash takes an operation description and returns text.
+
+Remove the recognition_source field from a copy of the description, because it records how the operation was recognized and not what the operation means.
+
+Write the copy as compact canonical JSON and return the SHA-256 digest of those bytes with the prefix sha256.
+
+repository_scanner_build_findings takes the classified pairs and returns the findings.
+
+Split the pairs by class, and within a class split them again by waived state, where a pair is waived only when one of its two records carries a valid waiver.
+
+Build one cluster per class and per waived state from the connected pairs, so that a waived copy produces its own waived finding and never hides an unwaived cluster.
+
+Add one unparseable_operation finding for every warning of that kind and one expired_waiver finding for every expired waiver.
+
+Sort the findings by kind, then by first location, and apply the gate to the unwaived findings only.
+
+fingerprinting_fingerprint_bytes takes a location, bytes, settings and services, and returns records and warnings.
+
+Refuse a file larger than maximum_file_bytes with the file_too_large warning.
+
+Decode the bytes as UTF-8 after removing a leading byte order mark, and warn with encoding_error when decoding fails.
+
+Measure the nesting of brackets and the length of unbroken operator, call and attribute chains, and warn with unparseable_operation when the larger of the two exceeds maximum_tree_depth, before the text reaches any parser.
+
+Parse by file extension, where py means Python, sql means structured query text, and pb and onnx mean the two graph formats.
+
+command_line_execute takes the arguments, a storage adapter, a clock, and two output writers, and returns an exit code.
+
+It never reads the real clock or the real disk directly, so tests pass a fixed clock and an in-memory store.
+
+CLOUD STORAGE ADDRESSES
+
+Define a function called location_parse with parameter text that performs the following operations.
+
+If text starts with gs://, s3:// or abfss://, then split the rest at the first slash into an authority and a path, and otherwise return a local location whose path is text.
+
+For abfss, if the authority holds an at sign, then the part before it is the container and the part after it must end with .dfs.core.windows.net, and what remains is the account name, which must be one plain word.
+
+Fail with a location error when the container is empty or holds an at sign, a colon or a backslash.
+
+Remove every trailing slash from the path, and fail with a location error when any remaining segment is empty, is a single dot, is two dots, or is an encoded dot.
+
+Return the platform, the container, the account, the path, and the prefix made of the scheme and the authority.
+
+End the function definition.
+
+Define the cloud adapter storage_adapter_read_bytes, storage_adapter_write_bytes, storage_adapter_list, storage_adapter_exists and storage_adapter_size so that each one performs the following operations.
+
+Parse the location, and when the platform is local, hand the call to the local adapter and return its result.
+
+Find the store for the prefix in the cache, and when it is absent ask the factory to open it with the standard credential search of the platform, and keep it in the cache.
+
+Read asks for the object, write puts the bytes, size asks for the metadata only, and exists asks for the metadata and then for a listing.
+
+List asks for every object under the path, sorts the names, drops the ignored paths, and returns each name joined to the prefix as a full address, and fails with a location error when nothing is found.
+
+When the store answers with an error, return a location error that names the location and gives one of three reasons, namely not found, access denied or credentials missing, or the store could not be reached, and never copy the text of the store error.
+
+End the function definition.

@@ -19,11 +19,34 @@
 
 ## Status: version 0.1.0 is built
 
-Version 0.1.0 is working, tested Rust. The command `cargo test` runs 29 tests and all 29 pass, and `cargo build --release` is green. Everything was run on one Linux machine only. macOS, Windows, and every cloud platform are untested.
+Version 0.1.0 is working, tested Rust. The command `cargo test` runs 33 tests and all 33 pass, `cargo test --all-features` runs 48 and all 48 pass, and `cargo build --release` and `cargo build --release --all-features` are green. Everything was run on one Linux machine only. macOS and Windows are untested, and the cloud adapters were never run against a real cloud.
 
 **What is built:** the commands `hash`, `diff`, `scan_repository`, `validate_manifest`, and `list_aliases`. Input from Python, SQL, ONNX graph files, and TensorFlow graph files. A starter alias table in `alias_tables/`, normalization, the specification hash and the syntax tree hash, MinHash and SimHash similarity, waivers, JSON, text, DOT, and SARIF output, 11 JSON schemas in `schemas/`, the exit codes, and a 26-case byte-exact conformance suite in `conformance/`.
 
-**NOT BUILT:** the `serve` REST command (it prints a not built message and exits with 2), the Google Cloud, Amazon Web Services, and Azure storage adapters (cloud addresses exit with 3), the secret store adapter, the thin libraries for other languages, tracing and metrics, the run-time limit, tests on four platforms, and the software bill of materials with signatures.
+**NOT BUILT:** the `serve` REST command (it prints a not built message and exits with 2), any test of the Google Cloud, Amazon Web Services, and Azure storage adapters against a real cloud (the adapters are built behind optional features, tested against a simulated store only, and in the default build cloud addresses exit with 3), the secret store adapter, the thin libraries for other languages, tracing and metrics, the run-time limit, tests on four platforms, and the software bill of materials with signatures.
+
+## Cloud storage (optional, untested against real clouds)
+
+Three optional Cargo features add cloud storage through the open source `object_store` crate. The default build contains none of this code and has no new dependency.
+
+| Feature | Address form | Status |
+|---|---|---|
+| `google_cloud` | `gs://bucket/path` | adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
+| `amazon_web_services` | `s3://bucket/path` | adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
+| `microsoft_azure` | `abfss://container@account.dfs.core.windows.net/path` or `abfss://container/path` | adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
+
+```
+cargo build --release --features google_cloud
+cargo build --release --features amazon_web_services,microsoft_azure
+cargo build --release --all-features
+cargo test --all-features
+
+target/release/operation_fingerprint scan_repository gs://my-bucket/preprocessing --output_format text
+target/release/operation_fingerprint hash s3://my-bucket/jobs/clean.py --out s3://my-bucket/reports/clean.json
+target/release/operation_fingerprint hash abfss://container@account.dfs.core.windows.net/jobs/clean.sql
+```
+
+Each platform uses its own standard credential search (environment variables, credential files, or an attached service identity), so the program never sees a secret and never prints one. A trailing slash is dropped, and an empty or dotted path segment is refused. A cloud address in a build without its feature exits with 3 and names the features. No platform is claimed as supported or tested against its real cloud. The version stays 0.1.0 because a new version would change the recorded conformance bytes.
 
 ## Build and use
 
@@ -44,12 +67,12 @@ Exit codes: 0 success, 1 a finding or failed gate, 2 configuration or schema err
 |---|---|
 | [Definition](docs/1_Definition_v1.txt) | what the tool is, what it is not, and why it exists (the vision) |
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
-| [Pseudocode](docs/3_Pseudocode_v3.txt) | every algorithm, written in English Readable Code |
+| [Pseudocode](docs/3_Pseudocode_v4.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v3.txt) | the test plan, risks, and gate checklist |
-| [Completion](docs/6_Completion_v3.txt) | the honest status report |
-| [Demonstration](docs/7_Demonstration_v3.txt) | the plan for showing the tool to the world |
-| [Announcing paper](paper/operation_fingerprint_paper_v2.txt) | the scientific paper that announces version 0.1.0 |
+| [Refinement](docs/5_Refinement_v4.txt) | the test plan, risks, and gate checklist |
+| [Completion](docs/6_Completion_v4.txt) | the honest status report |
+| [Demonstration](docs/7_Demonstration_v4.txt) | the plan for showing the tool to the world |
+| [Announcing paper](paper/operation_fingerprint_paper_v3.txt) | the scientific paper that announces version 0.1.0 |
 
 ## How it is built
 

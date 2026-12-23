@@ -17,17 +17,22 @@ pub trait StorageAdapter {
     fn storage_adapter_list(&self, root: &str, ignore_patterns: &[String]) -> Outcome<Vec<String>>;
     // Declare testing existence - Purpose: Check a location without reading it
     fn storage_adapter_exists(&self, location: &str) -> bool;
+    // Declare asking for a size - Purpose: Let the core refuse a huge object before its bytes are fetched, and say nothing when the store cannot tell
+    fn storage_adapter_size(&self, _location: &str) -> Option<u64> {
+        // Return no size by default - Purpose: Adapters that cannot ask cheaply leave the check to the bytes
+        None
+    }
 }
 
 // Define the structure called LocalStorage - Purpose: The always-built open source implementation on the local filesystem
 pub struct LocalStorage;
 
-// Define a function called storage_adapter_require_local with a location - Purpose: Refuse cloud addresses because no cloud adapter is built in 0.1.0
+// Define a function called storage_adapter_require_local with a location - Purpose: Refuse cloud addresses because the plain local adapter has no cloud part
 fn storage_adapter_require_local(location: &str) -> Outcome<String> {
     // Parse the location - Purpose: Learn its platform
     let parsed = location_parse(location)?;
-    // Conditional block: cloud platforms are not built - Purpose: Stop with exit code three and a clear message instead of guessing
-    if parsed.platform != LocationPlatform::Local { return Err(error_model_location(&format!("the location {location} needs a cloud adapter, and no cloud adapter is built in version 0.1.0"))); }
+    // Conditional block: cloud platforms need the cloud adapter - Purpose: Stop with exit code three and a clear message instead of guessing
+    if parsed.platform != LocationPlatform::Local { return Err(error_model_location(&format!("the location {location} needs a cloud adapter, and no cloud adapter is built into this program; rebuild with the feature google_cloud, amazon_web_services or microsoft_azure"))); }
     // Return the local path - Purpose: Hand it to the caller
     Ok(parsed.path)
 }
@@ -61,21 +66,21 @@ fn storage_adapter_walk(root: &str, folder: &str, ignore_patterns: &[String], fo
 impl StorageAdapter for LocalStorage {
     // Define reading - Purpose: Read the whole file
     fn storage_adapter_read_bytes(&self, location: &str) -> Outcome<Vec<u8>> {
-        // Require a local path - Purpose: Cloud is not built
+        // Require a local path - Purpose: This adapter has no cloud part
         let path = storage_adapter_require_local(location)?;
         // Read the bytes - Purpose: Map failures to exit code three
         std::fs::read(&path).map_err(|error| error_model_location(&format!("cannot read {location}: {error}")))
     }
     // Define writing - Purpose: Write the whole file
     fn storage_adapter_write_bytes(&self, location: &str, bytes: &[u8]) -> Outcome<()> {
-        // Require a local path - Purpose: Cloud is not built
+        // Require a local path - Purpose: This adapter has no cloud part
         let path = storage_adapter_require_local(location)?;
         // Write the bytes - Purpose: Map failures to exit code three
         std::fs::write(&path, bytes).map_err(|error| error_model_location(&format!("cannot write {location}: {error}")))
     }
     // Define listing - Purpose: List files under a root
     fn storage_adapter_list(&self, root: &str, ignore_patterns: &[String]) -> Outcome<Vec<String>> {
-        // Require a local path - Purpose: Cloud is not built
+        // Require a local path - Purpose: This adapter has no cloud part
         let path = storage_adapter_require_local(root)?;
         // Create the result list - Purpose: Collect files
         let mut found = Vec::new();
