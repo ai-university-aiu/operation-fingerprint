@@ -44,7 +44,7 @@ Exit codes: 0 success, 1 a finding or failed gate, 2 configuration or schema err
 |---|---|
 | [Definition](docs/1_Definition_v1.txt) | what the tool is, what it is not, and why it exists (the vision) |
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
-| [Pseudocode](docs/3_Pseudocode_v2.txt) | every algorithm, written in English Readable Code |
+| [Pseudocode](docs/3_Pseudocode_v3.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
 | [Refinement](docs/5_Refinement_v3.txt) | the test plan, risks, and gate checklist |
 | [Completion](docs/6_Completion_v3.txt) | the honest status report |

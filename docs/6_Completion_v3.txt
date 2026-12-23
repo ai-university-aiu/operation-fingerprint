@@ -114,3 +114,5 @@ CHANGES IN VERSION THREE
 • One new test, test_scan_and_diff_scores_agree, captures the defect, and seven scan cases of the conformance suite were recorded again because their near duplicate scores changed.
 
 • The seven Clippy style warnings were fixed in the same change.
+
+• The Pseudocode document gained the function difference_pair_score and is now at version three.
