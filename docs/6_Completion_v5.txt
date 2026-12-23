@@ -1,0 +1,174 @@
+6_Completion_v5.txt
+Repository: operation-fingerprint - Version 5 - 2026-12-23
+
+COMPLETION
+
+This document reports the honest status of operation-fingerprint at version 0.1.0, and it reports only what was run.
+
+TERMS USED IN THIS DOCUMENT
+
+• A regression run is a repeat run of the tests to see whether anything that used to work has stopped working.
+
+• A compatibility matrix is a table that states, for each platform and each feature, whether the feature has been tested there.
+
+• NOT BUILT means that the item was planned and is absent from this version.
+
+WHAT EXISTS TODAY
+
+• A Rust crate named operation_fingerprint with a library and a command line program.
+
+• The commands hash, diff, scan_repository, validate_manifest and list_aliases.
+
+• Input from Python files, structured query language (SQL) files, ONNX graph files and TensorFlow graph files, with the last two read by a hand-written protocol buffer reader and not by any ONNX or TensorFlow software.
+
+• A starter alias table of 24 entries in alias_tables, covering eight operation types, and 11 published schemas in schemas.
+
+• Output formats json and text for every command, and dot and sarif for scans.
+
+• Waivers from source comments and from a waiver file, with expiry rules and an injected clock.
+
+• A conformance suite of 26 cases in conformance, with a test that replays it byte for byte.
+
+• Optional cloud storage adapters for gs, s3 and abfss addresses, behind the feature flags google_cloud, amazon_web_services and microsoft_azure, built on the object_store crate, and absent from the default build, which gains no dependency.
+
+HOW IT WAS TESTED
+
+• The command cargo test with the default features ran 34 tests and all 34 passed, made of 14 Chicago style tests, 6 London style tests, 5 property tests, 3 input and schema tests, 4 location parsing tests, and 1 conformance replay of 26 cases, which passed unchanged.
+
+• The command cargo test --all-features ran 49 tests and all 49 passed, which are those 34 plus 15 cloud storage tests.
+
+• The 15 cloud storage tests use a simulated store held in memory and a hand-written recording fake, and no test made any network call or read any real credential.
+
+• The commands cargo build --release and cargo build --release --all-features both finished without errors.
+
+• The command cargo clippy --all-targets --all-features reported 0 warnings, and so did cargo clippy --all-targets with the default features.
+
+• The release program built with all features was run on a local file and reproduced the recorded conformance output byte for byte, and was run on two bad cloud addresses, which it refused with exit code 3 before any network use.
+
+• The English Readable Code checker reported 0 violations over every Rust file in src and tests.
+
+• This was one full run of the whole suite on one machine, and it is not a ten percent mini-regression.
+
+• The release program was run by hand on the files in conformance/inputs and its output is shown in the Demonstration document.
+
+• The cloud tests are simulated tests only, and they do not show that any real cloud works.
+
+WHAT IS NOT BUILT
+
+• The serve command and its REST service, which return exit code 2 and a not built message.
+
+• Real-cloud operation: the adapters are built, but no test has ever contacted Google Cloud, Amazon Web Services or Microsoft Azure, so every real-cloud behavior is untested.
+
+• In the default build a cloud address still returns exit code 3 and a message that names the three feature flags.
+
+• The secret_store adapter.
+
+• The thin libraries for other languages.
+
+• Observability tracing and metrics beyond one JSON log line and one summary line.
+
+• The run-time limit option.
+
+• Tests on four platforms, meaning tests against the real clouds and on other operating systems.
+
+• A software bill of materials and release signatures.
+
+KNOWN LIMITS
+
+• Only Python files with valid syntax are read, and one syntax error loses the whole file. Python 2 text is refused.
+
+• Only single-statistic patterns are recognized without an alias table entry, namely z-score and min-max scaling.
+
+• A function is summarized by its primary recognized call, so extra code beside it is ignored.
+
+• The method form of standard deviation with no ddof argument is recorded as unspecified.
+
+• The ONNX and TensorFlow readers were tested only on small files made by a test-side encoder and not on real exported models.
+
+• The summary line on standard error reports files_scanned as 0 for the hash command, because that counter is not wired in for it.
+
+• Clippy now reports no warnings, because the seven style warnings of the earlier version were fixed.
+
+• The scan time of 0.27 seconds for 1000 files is one measurement, and it was not repeated for this change.
+
+• Small files read for configuration, waivers and baselines are not size-checked before they are read from a cloud address, and only the files being fingerprinted are asked about their size first.
+
+• The adapter was written against the documented behavior of the object_store crate and checked against its in-memory store, so differences in real services, such as the rules for listing, permission errors and the Azure blob and data lake interfaces, may appear on first real use.
+
+• The identifier of a finding is now a hash of the locations of its members taken below the scan root, so the same files scanned under a local path, under a differently named folder, or under a cloud address give the same finding identifiers in the same list order. This was fixed in version five, and it is checked by the test test_finding_identifiers_do_not_depend_on_the_scan_root.
+
+• The version stays 0.1.0 because the program stamps its version into every manifest, and a new version would change the bytes of recorded conformance output.
+
+• The default similarity method is minhash, and the method both is available.
+
+COMPATIBILITY MATRIX
+
+• Linux on the build machine: built and tested as described above.
+
+• Other Linux distributions: untested.
+
+• macOS: untested.
+
+• Windows: untested.
+
+• Open source storage: local disk only, tested.
+
+• Google Cloud (gs addresses, feature google_cloud): adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested).
+
+• Amazon Web Services (s3 addresses, feature amazon_web_services): adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested).
+
+• Microsoft Azure (abfss addresses, feature microsoft_azure): adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested).
+
+• No platform is claimed as supported or tested against its real cloud.
+
+NEXT WORK
+
+• Wire the counters of the summary line.
+
+• Test the graph readers on real exported models.
+
+• Test the cloud adapters against a real bucket or container on each platform, using accounts of the owner.
+
+• Build the serve command.
+
+• Run the suite on macOS and Windows.
+
+CHANGES IN VERSION THREE
+
+• The scan_repository command and the diff command now report one shared similarity score for a pair, so the two commands can no longer disagree.
+
+• Two operations of the same operation type are scored by the share of agreeing description items, and operations of different types are scored by their sketches.
+
+• The earlier version scored a pair in a scan by its sketches only, so the sample and population z-scores scored 1 in a scan and 0.875 in a diff, and the scan now reports 0.875.
+
+• One new test, test_scan_and_diff_scores_agree, captures the defect, and seven scan cases of the conformance suite were recorded again because their near duplicate scores changed.
+
+• The seven Clippy style warnings were fixed in the same change.
+
+• The Pseudocode document gained the function difference_pair_score and is now at version three.
+
+CHANGES IN VERSION FOUR
+
+• The cloud storage adapters were built behind three feature flags, and the default build is unchanged and has no new dependency, except that the tests use the async-trait crate as a test-only helper.
+
+• The module location now splits an address into a platform, a container, an account and a path, drops trailing slashes and refuses empty and dotted segments.
+
+• The trait storage_adapter gained a size method, and the fingerprinting step asks it first so that an oversized cloud object is refused without being read.
+
+• The program uses the cloud adapter only when a cloud feature is built.
+
+• Four location parsing tests and fifteen cloud storage tests were added, and the 26 conformance cases pass unchanged.
+
+• The version stays 0.1.0 because moving to 0.2.0 would change the recorded conformance bytes, which carry the tool version.
+
+• The Pseudocode document gained the size check and the cloud address section and is now at version four.
+
+CHANGES IN VERSION FIVE
+
+• The identifier and the list order of a finding no longer depend on how the scan root is written, which fixes a difference between a local scan and a cloud scan that earlier versions had treated as design.
+
+• One new test, test_finding_identifiers_do_not_depend_on_the_scan_root, scans two copies of the example files under different root names, and it was shown to fail before the fix and to pass after it.
+
+• Three scan conformance cases were recorded again because their finding identifiers changed, and the other 23 cases are unchanged.
+
+• The cargo test command now runs 34 tests by default and 49 with all cloud features, and all of them pass.
