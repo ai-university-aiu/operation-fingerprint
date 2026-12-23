@@ -1,0 +1,70 @@
+{
+  "$id": "https://github.com/ai-university-aiu/operation-fingerprint/schemas/operation_description.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "input_schema": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "data_type": {
+            "type": "string"
+          },
+          "input_role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "input_role",
+          "data_type"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "modality": {
+      "enum": [
+        "tabular",
+        "text",
+        "audio",
+        "image",
+        "video",
+        "multimodal",
+        "unknown"
+      ]
+    },
+    "operation_type": {
+      "type": "string"
+    },
+    "parameters": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "recognition_source": {
+      "enum": [
+        "alias_table",
+        "pattern_recognizer",
+        "unclassified"
+      ]
+    },
+    "state_mode": {
+      "enum": [
+        "stateless",
+        "frozen_statistics",
+        "dynamic_statistics"
+      ]
+    }
+  },
+  "required": [
+    "operation_type",
+    "modality",
+    "input_schema",
+    "parameters",
+    "state_mode",
+    "recognition_source"
+  ],
+  "title": "operation_description",
+  "type": "object"
+}

@@ -1,0 +1,29 @@
+{
+  "$id": "https://github.com/ai-university-aiu/operation-fingerprint/schemas/error_response.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "details": {
+      "type": "string"
+    },
+    "error_code": {
+      "enum": [
+        "configuration_error",
+        "schema_error",
+        "input_error",
+        "location_error",
+        "internal_error"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "error_code",
+    "message",
+    "details"
+  ],
+  "title": "error_response",
+  "type": "object"
+}

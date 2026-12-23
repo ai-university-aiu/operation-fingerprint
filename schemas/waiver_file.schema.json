@@ -1,0 +1,49 @@
+{
+  "$id": "https://github.com/ai-university-aiu/operation-fingerprint/schemas/waiver_file.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "waivers": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "finding_kind": {
+            "type": "string"
+          },
+          "fingerprint_identifier": {
+            "type": "string"
+          },
+          "location_pattern": {
+            "type": "string"
+          },
+          "owner": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "waiver_identifier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "waiver_identifier",
+          "owner",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "waivers"
+  ],
+  "title": "waiver_file",
+  "type": "object"
+}

@@ -1,0 +1,89 @@
+{
+  "$id": "https://github.com/ai-university-aiu/operation-fingerprint/schemas/difference_report.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "field_differences": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "field_name": {
+            "type": "string"
+          },
+          "left_value": {
+            "type": "string"
+          },
+          "right_value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field_name",
+          "left_value",
+          "right_value"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "left_location": {
+      "type": "string"
+    },
+    "parameter_differences": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "drift_explanation": {
+            "type": "string"
+          },
+          "left_value": {
+            "type": "string"
+          },
+          "parameter_name": {
+            "type": "string"
+          },
+          "right_value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "parameter_name",
+          "left_value",
+          "right_value",
+          "drift_explanation"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "right_location": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "similarity_score": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "verdict": {
+      "enum": [
+        "identical",
+        "equivalent",
+        "parameter_drift",
+        "structural_difference",
+        "different_operation"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "verdict",
+    "similarity_score",
+    "parameter_differences",
+    "field_differences"
+  ],
+  "title": "difference_report",
+  "type": "object"
+}

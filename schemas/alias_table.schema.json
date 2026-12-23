@@ -1,0 +1,90 @@
+{
+  "$id": "https://github.com/ai-university-aiu/operation-fingerprint/schemas/alias_table.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "alias_table_version": {
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "data_argument_count": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default_parameters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "drift_hints": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "ignored_parameters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "library_name": {
+            "type": "string"
+          },
+          "modality": {
+            "type": "string"
+          },
+          "operation_type": {
+            "type": "string"
+          },
+          "parameter_renames": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "positional_parameters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "state_mode": {
+            "enum": [
+              "stateless",
+              "frozen_statistics",
+              "dynamic_statistics"
+            ]
+          },
+          "value_renames": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "library_name",
+          "operation_type",
+          "modality",
+          "state_mode"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "alias_table_version",
+    "entries"
+  ],
+  "title": "alias_table",
+  "type": "object"
+}

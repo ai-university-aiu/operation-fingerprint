@@ -1,0 +1,717 @@
+{
+  "alias_table_version": "1",
+  "entries": [
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "antialias": "false",
+        "interpolation": "bilinear"
+      },
+      "drift_hints": {
+        "antialias": {
+          "false": "no smoothing before shrinking",
+          "true": "smoothing before shrinking"
+        },
+        "interpolation": {
+          "area": "each new pixel averages the old pixels it covers",
+          "bicubic": "each new pixel blends sixteen nearby old pixels",
+          "bilinear": "each new pixel blends the four nearest old pixels",
+          "nearest": "each new pixel copies the single nearest old pixel"
+        }
+      },
+      "ignored_parameters": [
+        "destination",
+        "dst"
+      ],
+      "library_name": "cv2.resize",
+      "modality": "image",
+      "operation_type": "resize_image",
+      "parameter_renames": {
+        "dsize": "output_size",
+        "fx": "scale_x",
+        "fy": "scale_y"
+      },
+      "positional_parameters": [
+        "output_size",
+        "destination",
+        "scale_x",
+        "scale_y",
+        "interpolation"
+      ],
+      "state_mode": "stateless",
+      "value_renames": {
+        "cubic": "bicubic",
+        "cv2.INTER_AREA": "area",
+        "cv2.INTER_CUBIC": "bicubic",
+        "cv2.INTER_LINEAR": "bilinear",
+        "cv2.INTER_NEAREST": "nearest",
+        "linear": "bilinear",
+        "nearest_neighbor": "nearest",
+        "torchvision.transforms.InterpolationMode.BICUBIC": "bicubic",
+        "torchvision.transforms.InterpolationMode.BILINEAR": "bilinear",
+        "torchvision.transforms.InterpolationMode.NEAREST": "nearest"
+      }
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {},
+      "drift_hints": {},
+      "ignored_parameters": [
+        "out"
+      ],
+      "library_name": "numpy.clip",
+      "modality": "tabular",
+      "operation_type": "clip_values",
+      "parameter_renames": {
+        "a_max": "maximum_value",
+        "a_min": "minimum_value",
+        "max": "maximum_value",
+        "min": "minimum_value"
+      },
+      "positional_parameters": [
+        "minimum_value",
+        "maximum_value"
+      ],
+      "state_mode": "stateless"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "right_closed": "false"
+      },
+      "drift_hints": {
+        "right_closed": {
+          "false": "each bucket includes its lower boundary",
+          "true": "each bucket includes its upper boundary"
+        }
+      },
+      "library_name": "numpy.digitize",
+      "modality": "tabular",
+      "operation_type": "bucketize",
+      "parameter_renames": {
+        "bins": "boundaries",
+        "right": "right_closed"
+      },
+      "positional_parameters": [
+        "boundaries",
+        "right_closed"
+      ],
+      "state_mode": "frozen_statistics"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "offset": "1"
+      },
+      "drift_hints": {},
+      "ignored_parameters": [
+        "out"
+      ],
+      "library_name": "numpy.log1p",
+      "modality": "tabular",
+      "operation_type": "log_transform",
+      "parameter_renames": {},
+      "state_mode": "stateless"
+    },
+    {
+      "data_argument_count": 0,
+      "default_parameters": {
+        "antialias": "false",
+        "interpolation": "nearest"
+      },
+      "drift_hints": {
+        "antialias": {
+          "false": "no smoothing before shrinking",
+          "true": "smoothing before shrinking"
+        },
+        "interpolation": {
+          "area": "each new pixel averages the old pixels it covers",
+          "bicubic": "each new pixel blends sixteen nearby old pixels",
+          "bilinear": "each new pixel blends the four nearest old pixels",
+          "nearest": "each new pixel copies the single nearest old pixel"
+        }
+      },
+      "ignored_parameters": [
+        "coordinate_transformation_mode",
+        "nearest_mode",
+        "cubic_coeff_a",
+        "exclude_outside",
+        "extrapolation_value",
+        "antialias",
+        "axes",
+        "keep_aspect_ratio_policy"
+      ],
+      "library_name": "onnx.Resize",
+      "modality": "image",
+      "operation_type": "resize_image",
+      "parameter_renames": {
+        "mode": "interpolation"
+      },
+      "state_mode": "stateless",
+      "value_renames": {
+        "cubic": "bicubic",
+        "cv2.INTER_AREA": "area",
+        "cv2.INTER_CUBIC": "bicubic",
+        "cv2.INTER_LINEAR": "bilinear",
+        "cv2.INTER_NEAREST": "nearest",
+        "linear": "bilinear",
+        "nearest_neighbor": "nearest",
+        "torchvision.transforms.InterpolationMode.BICUBIC": "bicubic",
+        "torchvision.transforms.InterpolationMode.BILINEAR": "bilinear",
+        "torchvision.transforms.InterpolationMode.NEAREST": "nearest"
+      }
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "right_closed": "true"
+      },
+      "drift_hints": {
+        "right_closed": {
+          "false": "each bucket includes its lower boundary",
+          "true": "each bucket includes its upper boundary"
+        }
+      },
+      "ignored_parameters": [
+        "labels",
+        "retbins",
+        "precision",
+        "include_lowest",
+        "duplicates",
+        "ordered"
+      ],
+      "library_name": "pandas.cut",
+      "modality": "tabular",
+      "operation_type": "bucketize",
+      "parameter_renames": {
+        "bins": "boundaries",
+        "right": "right_closed"
+      },
+      "positional_parameters": [
+        "boundaries",
+        "right_closed"
+      ],
+      "state_mode": "frozen_statistics"
+    },
+    {
+      "data_argument_count": 0,
+      "default_parameters": {
+        "lowercase": "true",
+        "maximum_document_frequency": "1",
+        "minimum_document_frequency": "1",
+        "ngram_range": "[1,1]",
+        "norm": "l2",
+        "smooth_idf": "true",
+        "stop_words": "none",
+        "sublinear_tf": "false",
+        "use_idf": "true"
+      },
+      "drift_hints": {
+        "smooth_idf": {
+          "false": "document counts are used as they are",
+          "true": "one is added to document counts to avoid division by zero"
+        },
+        "sublinear_tf": {
+          "false": "raw term counts are used",
+          "true": "one plus the logarithm of the count is used"
+        }
+      },
+      "ignored_parameters": [
+        "dtype",
+        "input",
+        "encoding",
+        "decode_error"
+      ],
+      "library_name": "sklearn.feature_extraction.text.TfidfVectorizer",
+      "modality": "text",
+      "operation_type": "term_frequency_inverse_document_frequency",
+      "parameter_renames": {
+        "max_df": "maximum_document_frequency",
+        "min_df": "minimum_document_frequency"
+      },
+      "state_mode": "dynamic_statistics"
+    },
+    {
+      "data_argument_count": 0,
+      "default_parameters": {
+        "feature_range": "[0,1]"
+      },
+      "drift_hints": {
+        "feature_range": {
+          "[0,1]": "values are scaled into the range zero to one"
+        }
+      },
+      "ignored_parameters": [
+        "copy",
+        "clip"
+      ],
+      "library_name": "sklearn.preprocessing.MinMaxScaler",
+      "modality": "tabular",
+      "operation_type": "min_max_scale",
+      "parameter_renames": {},
+      "state_mode": "dynamic_statistics"
+    },
+    {
+      "data_argument_count": 0,
+      "default_parameters": {
+        "categories": "auto",
+        "drop": "none",
+        "handle_unknown": "error"
+      },
+      "drift_hints": {
+        "handle_unknown": {
+          "error": "unseen categories raise an error",
+          "ignore": "unseen categories become all zeros"
+        }
+      },
+      "ignored_parameters": [
+        "dtype",
+        "sparse",
+        "sparse_output",
+        "min_frequency",
+        "max_categories"
+      ],
+      "library_name": "sklearn.preprocessing.OneHotEncoder",
+      "modality": "tabular",
+      "operation_type": "one_hot_encode",
+      "parameter_renames": {},
+      "state_mode": "dynamic_statistics"
+    },
+    {
+      "data_argument_count": 0,
+      "default_parameters": {
+        "delta_degrees_of_freedom": "0",
+        "epsilon": "0",
+        "with_mean": "true",
+        "with_standard_deviation": "true"
+      },
+      "drift_hints": {
+        "delta_degrees_of_freedom": {
+          "0": "population standard deviation, which divides by the count n",
+          "1": "sample standard deviation, which divides by n minus one"
+        },
+        "epsilon": {
+          "0": "no guard against division by zero"
+        },
+        "with_mean": {
+          "false": "the mean is not subtracted",
+          "true": "the mean is subtracted"
+        },
+        "with_standard_deviation": {
+          "false": "the result is not divided by the standard deviation",
+          "true": "the result is divided by the standard deviation"
+        }
+      },
+      "ignored_parameters": [
+        "copy"
+      ],
+      "library_name": "sklearn.preprocessing.StandardScaler",
+      "modality": "tabular",
+      "operation_type": "z_score_normalize",
+      "parameter_renames": {
+        "ddof": "delta_degrees_of_freedom",
+        "with_std": "with_standard_deviation"
+      },
+      "state_mode": "dynamic_statistics"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "feature_range": "[0,1]"
+      },
+      "drift_hints": {
+        "feature_range": {
+          "[0,1]": "values are scaled into the range zero to one"
+        }
+      },
+      "ignored_parameters": [
+        "axis",
+        "copy"
+      ],
+      "library_name": "sklearn.preprocessing.minmax_scale",
+      "modality": "tabular",
+      "operation_type": "min_max_scale",
+      "parameter_renames": {},
+      "positional_parameters": [
+        "feature_range"
+      ],
+      "state_mode": "dynamic_statistics"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "delta_degrees_of_freedom": "0",
+        "epsilon": "0",
+        "with_mean": "true",
+        "with_standard_deviation": "true"
+      },
+      "drift_hints": {
+        "delta_degrees_of_freedom": {
+          "0": "population standard deviation, which divides by the count n",
+          "1": "sample standard deviation, which divides by n minus one"
+        },
+        "epsilon": {
+          "0": "no guard against division by zero"
+        },
+        "with_mean": {
+          "false": "the mean is not subtracted",
+          "true": "the mean is subtracted"
+        },
+        "with_standard_deviation": {
+          "false": "the result is not divided by the standard deviation",
+          "true": "the result is divided by the standard deviation"
+        }
+      },
+      "ignored_parameters": [
+        "axis",
+        "copy"
+      ],
+      "library_name": "sklearn.preprocessing.scale",
+      "modality": "tabular",
+      "operation_type": "z_score_normalize",
+      "parameter_renames": {
+        "ddof": "delta_degrees_of_freedom",
+        "with_std": "with_standard_deviation"
+      },
+      "state_mode": "dynamic_statistics"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "offset": "1"
+      },
+      "drift_hints": {},
+      "library_name": "sql.log1p",
+      "modality": "tabular",
+      "operation_type": "log_transform",
+      "parameter_renames": {},
+      "state_mode": "stateless"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {},
+      "drift_hints": {},
+      "ignored_parameters": [
+        "name"
+      ],
+      "library_name": "tensorflow.clip_by_value",
+      "modality": "tabular",
+      "operation_type": "clip_values",
+      "parameter_renames": {
+        "clip_value_max": "maximum_value",
+        "clip_value_min": "minimum_value"
+      },
+      "positional_parameters": [
+        "minimum_value",
+        "maximum_value"
+      ],
+      "state_mode": "stateless"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "antialias": "false",
+        "interpolation": "bilinear"
+      },
+      "drift_hints": {
+        "antialias": {
+          "false": "no smoothing before shrinking",
+          "true": "smoothing before shrinking"
+        },
+        "interpolation": {
+          "area": "each new pixel averages the old pixels it covers",
+          "bicubic": "each new pixel blends sixteen nearby old pixels",
+          "bilinear": "each new pixel blends the four nearest old pixels",
+          "nearest": "each new pixel copies the single nearest old pixel"
+        }
+      },
+      "ignored_parameters": [
+        "name",
+        "preserve_aspect_ratio"
+      ],
+      "library_name": "tensorflow.image.resize",
+      "modality": "image",
+      "operation_type": "resize_image",
+      "parameter_renames": {
+        "method": "interpolation",
+        "size": "output_size"
+      },
+      "positional_parameters": [
+        "output_size",
+        "interpolation"
+      ],
+      "state_mode": "stateless",
+      "value_renames": {
+        "cubic": "bicubic",
+        "cv2.INTER_AREA": "area",
+        "cv2.INTER_CUBIC": "bicubic",
+        "cv2.INTER_LINEAR": "bilinear",
+        "cv2.INTER_NEAREST": "nearest",
+        "linear": "bilinear",
+        "nearest_neighbor": "nearest",
+        "torchvision.transforms.InterpolationMode.BICUBIC": "bicubic",
+        "torchvision.transforms.InterpolationMode.BILINEAR": "bilinear",
+        "torchvision.transforms.InterpolationMode.NEAREST": "nearest"
+      }
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "offset": "1"
+      },
+      "drift_hints": {},
+      "ignored_parameters": [
+        "name"
+      ],
+      "library_name": "tensorflow.math.log1p",
+      "modality": "tabular",
+      "operation_type": "log_transform",
+      "parameter_renames": {},
+      "state_mode": "stateless"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "axis": "-1",
+        "off_value": "0",
+        "on_value": "1"
+      },
+      "drift_hints": {},
+      "ignored_parameters": [
+        "name",
+        "dtype"
+      ],
+      "library_name": "tensorflow.one_hot",
+      "modality": "tabular",
+      "operation_type": "one_hot_encode",
+      "parameter_renames": {},
+      "positional_parameters": [
+        "depth",
+        "on_value",
+        "off_value",
+        "axis"
+      ],
+      "state_mode": "stateless"
+    },
+    {
+      "data_argument_count": 0,
+      "default_parameters": {
+        "antialias": "false",
+        "interpolation": "bilinear"
+      },
+      "drift_hints": {
+        "antialias": {
+          "false": "no smoothing before shrinking",
+          "true": "smoothing before shrinking"
+        },
+        "interpolation": {
+          "area": "each new pixel averages the old pixels it covers",
+          "bicubic": "each new pixel blends sixteen nearby old pixels",
+          "bilinear": "each new pixel blends the four nearest old pixels",
+          "nearest": "each new pixel copies the single nearest old pixel"
+        }
+      },
+      "ignored_parameters": [
+        "align_corners",
+        "half_pixel_centers"
+      ],
+      "library_name": "tensorflow_graph.ResizeBilinear",
+      "modality": "image",
+      "operation_type": "resize_image",
+      "parameter_renames": {},
+      "state_mode": "stateless",
+      "value_renames": {
+        "cubic": "bicubic",
+        "cv2.INTER_AREA": "area",
+        "cv2.INTER_CUBIC": "bicubic",
+        "cv2.INTER_LINEAR": "bilinear",
+        "cv2.INTER_NEAREST": "nearest",
+        "linear": "bilinear",
+        "nearest_neighbor": "nearest",
+        "torchvision.transforms.InterpolationMode.BICUBIC": "bicubic",
+        "torchvision.transforms.InterpolationMode.BILINEAR": "bilinear",
+        "torchvision.transforms.InterpolationMode.NEAREST": "nearest"
+      }
+    },
+    {
+      "data_argument_count": 0,
+      "default_parameters": {
+        "antialias": "false",
+        "interpolation": "nearest"
+      },
+      "drift_hints": {
+        "antialias": {
+          "false": "no smoothing before shrinking",
+          "true": "smoothing before shrinking"
+        },
+        "interpolation": {
+          "area": "each new pixel averages the old pixels it covers",
+          "bicubic": "each new pixel blends sixteen nearby old pixels",
+          "bilinear": "each new pixel blends the four nearest old pixels",
+          "nearest": "each new pixel copies the single nearest old pixel"
+        }
+      },
+      "ignored_parameters": [
+        "align_corners",
+        "half_pixel_centers"
+      ],
+      "library_name": "tensorflow_graph.ResizeNearestNeighbor",
+      "modality": "image",
+      "operation_type": "resize_image",
+      "parameter_renames": {},
+      "state_mode": "stateless",
+      "value_renames": {
+        "cubic": "bicubic",
+        "cv2.INTER_AREA": "area",
+        "cv2.INTER_CUBIC": "bicubic",
+        "cv2.INTER_LINEAR": "bilinear",
+        "cv2.INTER_NEAREST": "nearest",
+        "linear": "bilinear",
+        "nearest_neighbor": "nearest",
+        "torchvision.transforms.InterpolationMode.BICUBIC": "bicubic",
+        "torchvision.transforms.InterpolationMode.BILINEAR": "bilinear",
+        "torchvision.transforms.InterpolationMode.NEAREST": "nearest"
+      }
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "feature_range": "[0,1]"
+      },
+      "drift_hints": {
+        "feature_range": {
+          "[0,1]": "values are scaled into the range zero to one"
+        }
+      },
+      "ignored_parameters": [
+        "elementwise",
+        "name",
+        "output_dtype"
+      ],
+      "library_name": "tensorflow_transform.scale_to_0_1",
+      "modality": "tabular",
+      "operation_type": "min_max_scale",
+      "parameter_renames": {},
+      "state_mode": "dynamic_statistics"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "delta_degrees_of_freedom": "0",
+        "epsilon": "0",
+        "with_mean": "true",
+        "with_standard_deviation": "true"
+      },
+      "drift_hints": {
+        "delta_degrees_of_freedom": {
+          "0": "population standard deviation, which divides by the count n",
+          "1": "sample standard deviation, which divides by n minus one"
+        },
+        "epsilon": {
+          "0": "no guard against division by zero"
+        },
+        "with_mean": {
+          "false": "the mean is not subtracted",
+          "true": "the mean is subtracted"
+        },
+        "with_standard_deviation": {
+          "false": "the result is not divided by the standard deviation",
+          "true": "the result is divided by the standard deviation"
+        }
+      },
+      "ignored_parameters": [
+        "elementwise",
+        "name",
+        "output_dtype"
+      ],
+      "library_name": "tensorflow_transform.scale_to_z_score",
+      "modality": "tabular",
+      "operation_type": "z_score_normalize",
+      "parameter_renames": {
+        "ddof": "delta_degrees_of_freedom",
+        "with_std": "with_standard_deviation"
+      },
+      "state_mode": "dynamic_statistics"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {},
+      "drift_hints": {},
+      "ignored_parameters": [
+        "out"
+      ],
+      "library_name": "torch.clamp",
+      "modality": "tabular",
+      "operation_type": "clip_values",
+      "parameter_renames": {
+        "max": "maximum_value",
+        "min": "minimum_value"
+      },
+      "positional_parameters": [
+        "minimum_value",
+        "maximum_value"
+      ],
+      "state_mode": "stateless"
+    },
+    {
+      "data_argument_count": 1,
+      "default_parameters": {
+        "offset": "1"
+      },
+      "drift_hints": {},
+      "ignored_parameters": [
+        "out"
+      ],
+      "library_name": "torch.log1p",
+      "modality": "tabular",
+      "operation_type": "log_transform",
+      "parameter_renames": {},
+      "state_mode": "stateless"
+    },
+    {
+      "data_argument_count": 0,
+      "default_parameters": {
+        "antialias": "false",
+        "interpolation": "bilinear"
+      },
+      "drift_hints": {
+        "antialias": {
+          "false": "no smoothing before shrinking",
+          "true": "smoothing before shrinking"
+        },
+        "interpolation": {
+          "area": "each new pixel averages the old pixels it covers",
+          "bicubic": "each new pixel blends sixteen nearby old pixels",
+          "bilinear": "each new pixel blends the four nearest old pixels",
+          "nearest": "each new pixel copies the single nearest old pixel"
+        }
+      },
+      "ignored_parameters": [
+        "max_size"
+      ],
+      "library_name": "torchvision.transforms.Resize",
+      "modality": "image",
+      "operation_type": "resize_image",
+      "parameter_renames": {
+        "size": "output_size"
+      },
+      "positional_parameters": [
+        "output_size",
+        "interpolation"
+      ],
+      "state_mode": "stateless",
+      "value_renames": {
+        "cubic": "bicubic",
+        "cv2.INTER_AREA": "area",
+        "cv2.INTER_CUBIC": "bicubic",
+        "cv2.INTER_LINEAR": "bilinear",
+        "cv2.INTER_NEAREST": "nearest",
+        "linear": "bilinear",
+        "nearest_neighbor": "nearest",
+        "torchvision.transforms.InterpolationMode.BICUBIC": "bicubic",
+        "torchvision.transforms.InterpolationMode.BILINEAR": "bilinear",
+        "torchvision.transforms.InterpolationMode.NEAREST": "nearest"
+      }
+    }
+  ]
+}
