@@ -187,6 +187,15 @@ fn fingerprinting_apply_waivers(result: &mut FileResult, text: &str, location: &
 
 // Define a function called fingerprinting_fingerprint_file with a location, settings and services - Purpose: Read and fingerprint one file
 pub fn fingerprinting_fingerprint_file(location: &str, settings: &Settings, services: &Services) -> Outcome<FileResult> {
+    // Ask for the size first - Purpose: A huge object must not be pulled into memory only to be refused
+    let size = services.storage.storage_adapter_size(location);
+    // Conditional block: an oversized object is refused before reading - Purpose: The same file_too_large warning as for bytes already in memory
+    if let Some(found) = size && found > settings.maximum_file_bytes {
+        // Build the warning - Purpose: Say what was measured and the limit
+        let warning = fingerprinting_warning("file_too_large", "warning", &format!("the file has {} bytes, more than maximum_file_bytes {}", found, settings.maximum_file_bytes), location, "unknown", 1, 1);
+        // Return the result with only that warning - Purpose: Nothing was read
+        return Ok(FileResult { records: Vec::new(), warnings: vec![warning] });
+    }
     // Read the bytes through the adapter - Purpose: The only door to storage
     let bytes = services.storage.storage_adapter_read_bytes(location)?;
     // Return the fingerprints - Purpose: Shared with the web service

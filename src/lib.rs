@@ -4,6 +4,22 @@ pub mod alias_table;
 pub mod canonical_json;
 // Declare the clock module - Purpose: Inject the date so waiver tests never depend on the real day
 pub mod clock;
+// Apply the attribute below to the next item - Purpose: Control how the compiler treats it
+#[cfg(feature = "cloud_common")]
+// Declare the cloud storage module - Purpose: Serve gs, s3 and abfss addresses through the storage trait when a cloud feature is built
+pub mod cloud_storage;
+// Apply the attribute below to the next item - Purpose: Control how the compiler treats it
+#[cfg(feature = "google_cloud")]
+// Declare the Google Cloud platform module - Purpose: The only file that names the Google client
+pub mod platform_google_cloud;
+// Apply the attribute below to the next item - Purpose: Control how the compiler treats it
+#[cfg(feature = "amazon_web_services")]
+// Declare the Amazon platform module - Purpose: The only file that names the Amazon client
+pub mod platform_amazon_web_services;
+// Apply the attribute below to the next item - Purpose: Control how the compiler treats it
+#[cfg(feature = "microsoft_azure")]
+// Declare the Azure platform module - Purpose: The only file that names the Azure client
+pub mod platform_microsoft_azure;
 // Declare the command line module - Purpose: Arguments, dispatch and exit codes
 pub mod command_line;
 // Declare the configuration module - Purpose: Merge defaults, file and options
