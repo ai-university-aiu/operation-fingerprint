@@ -15,8 +15,22 @@ pub fn platform_google_cloud_open_store_from_builder(builder: GoogleCloudStorage
     Ok(Arc::new(store))
 }
 
+// Define a function called platform_google_cloud_apply_emulator with a builder and an emulator host - Purpose: Point the builder at a local storage look-alike the way the standard Google emulator convention does, without credentials
+pub fn platform_google_cloud_apply_emulator(builder: GoogleCloudStorageBuilder, host: &str) -> GoogleCloudStorageBuilder {
+    // Add the plain web scheme when the host has none - Purpose: The convention allows a bare host and port such as 127.0.0.1:4443
+    let base = if host.contains("://") { host.to_string() } else { format!("http://{host}") };
+    // Point at the host and send no credentials - Purpose: A local look-alike needs none, and none must be searched for or sent
+    builder.with_base_url(&base).with_skip_signature(true)
+}
+
 // Define a function called platform_google_cloud_open_store with a bucket - Purpose: Open a store with the standard credential search
 pub fn platform_google_cloud_open_store(bucket: &str) -> Outcome<Arc<dyn ObjectStore>> {
     // Start from the environment - Purpose: Variables, credential files and the attached service identity are searched by the platform
-    platform_google_cloud_open_store_from_builder(GoogleCloudStorageBuilder::from_env(), bucket)
+    let builder = GoogleCloudStorageBuilder::from_env();
+    // Read the standard emulator variable - Purpose: The same variable the other Google client libraries honor for a local look-alike
+    let emulator = std::env::var("STORAGE_EMULATOR_HOST").unwrap_or_default();
+    // Conditional block: an emulator host is set - Purpose: Use it instead of the real service
+    let chosen = if emulator.trim().is_empty() { builder } else { platform_google_cloud_apply_emulator(builder, emulator.trim()) };
+    // Finish the store - Purpose: Same error handling as every other path
+    platform_google_cloud_open_store_from_builder(chosen, bucket)
 }

@@ -1,0 +1,264 @@
+5_Refinement_v6.txt
+Repository: operation-fingerprint - Version 6 - 2026-12-23
+
+REFINEMENT
+
+This document records what the first build, the cloud storage change and the emulator test change of operation-fingerprint taught, namely the measurement that chose the Python parser, the constants that were fixed, the decisions that were made, and what the tests found.
+
+Every figure below was measured on the build machine with the commands named in the text, and no figure is a target.
+
+TERMS USED IN THIS DOCUMENT
+
+• A parser is a program that reads source text and builds a tree that shows its structure.
+
+• An abstract syntax tree (AST) is the tree a parser builds from source text.
+
+• MinHash is a sketch of a set made of many small minimum values, and the share of equal values in two sketches estimates how much the two sets overlap.
+
+• SimHash is a sketch that gives similar inputs similar bit patterns.
+
+• A shingle is a short run of neighbouring items, used here as a run of three node labels.
+
+• A property test states a rule that must hold for many generated inputs and lets a tool search for a counterexample.
+
+• The Chicago School of test-driven development tests real parts working together, and the London School tests one part against stand-in fakes called mocks.
+
+• A conformance suite is a fixed set of inputs and expected outputs that must be reproduced byte for byte.
+
+THE PYTHON PARSER MEASUREMENT
+
+Two real candidates were built into a throw-away probe program in release mode, and the same samples were given to both.
+
+The candidates were rustpython-parser version 0.4.0, which is written entirely in Rust, and tree-sitter-python, which is a Rust binding to a parser written in C.
+
+A hand-written reader was not tried, because both candidates were already accurate enough that writing one would have cost more than it could save.
+
+• Sample one, a numpy z-score function: rustpython-parser parsed it in 96 microseconds and tree-sitter-python in 54 microseconds.
+
+• Sample two, a file using f-strings, match, the walrus operator, lambda, a decorator, and async: rustpython-parser took 80 microseconds and tree-sitter-python 74 microseconds, and both accepted it.
+
+• Sample three, Python 2 text such as print "x": rustpython-parser rejected it with an error, and tree-sitter-python accepted it without flagging an error.
+
+• Sample four, the broken text def f(: rustpython-parser rejected it in 3 microseconds, and tree-sitter-python flagged an error.
+
+• Sample five, a file of 1400 lines: rustpython-parser took 3.5 milliseconds and tree-sitter-python 5.8 milliseconds.
+
+The choice is rustpython-parser, for four reasons.
+
+• It gives a typed tree, so the converter is checked by the compiler.
+
+• It needs no C compiler, which keeps the Portability Commandment easy to meet on four platforms.
+
+• It is as fast as the other candidate on these samples.
+
+• It refuses Python 2 text, so that text becomes an honest unparseable_operation warning, whereas tree-sitter-python would have produced a wrong tree without any sign of trouble.
+
+The cost is that rustpython-parser stops at the first syntax error, so a file with one bad line gives no operations at all, and a warning names the failure.
+
+This settles question_python_parser_choice.
+
+CONSTANTS FIXED BY THE BUILD
+
+• MinHash uses 128 values, and each stored value is the top 32 bits of the 64-bit minimum, so a signature is a list of 128 unsigned numbers.
+
+• The seeds are made by a fixed splitmix sequence and the text hash is the Fowler-Noll-Vo (FNV-1a) hash, so signatures are the same on every machine.
+
+• SimHash uses 64 bits by majority vote, written as 16 hexadecimal digits.
+
+• A shingle is 3 node labels, and the labels of numbers, strings and variables are reduced to their kind alone, so that a changed constant does not break every shingle.
+
+• The score of two signatures is the fraction of positions that agree, rounded to 4 decimal places.
+
+• The default threshold is 0.85 and the default method is minhash, and the method both takes the larger of the two scores.
+
+• A scan compares every pair when it holds at most 2000 records, and above that it groups records by 32 bands of 4 values each and compares only pairs that share a band.
+
+• Other defaults: maximum_file_bytes 1000000, maximum_waiver_days 180, maximum_tree_depth 200, maximum_tree_nodes 100000.
+
+DECISIONS TO REVIEW
+
+• Integer and decimal equality, which settles question_integer_float_equality: the integer 1 and the decimal 1.0 become the same constant, written as the shortest text that reads back to the same number, in scientific form when the exponent is below minus 4 or above 15.
+
+• The recognition_source field is left out when the specification_hash is computed, because it records how an operation was recognized and not what it means, and without this a hand-written z-score and a library z-score gave different hashes.
+
+• Names that are assigned exactly once at the top level of a function are replaced by their value before hashing, so that a mean kept in a variable equals a mean written in place.
+
+• A waiver applies to a pair, so a waived copy gets its own waived finding and does not hide the unwaived duplicates beside it. Before this decision a waiver on one copy waived a whole cluster of four.
+
+• Alias table entries gained optional fields beyond the Specification, namely positional_parameters, data_argument_count, ignored_parameters and value_renames, because real library calls pass settings by position and under other names.
+
+• The method form of standard deviation with no ddof argument is recorded as unspecified, because numpy defaults to 0 and pandas to 1, and the tool refuses to guess.
+
+• Description-only comparisons, and comparisons of two operations of the same type, are scored by the share of equal description fields, so the number agrees with the named differences. Comparisons of different types are scored by their sketches.
+
+• The command line gained two options beyond the Specification, namely current_date, which fixes the date for waivers so tests and conformance are repeatable, and no_starter_alias_table.
+
+• The default log level is information, so every run ends with one JSON summary line on standard error.
+
+• The program runs on a thread with a 256 megabyte stack and a silent panic hook, and a panic gives exit code 4 and one short line.
+
+• The serve command returns a clear not built message and a non-zero exit code, and is never faked.
+
+• A cloud address returns that kind of message and exit code 3 in the default build, and is served by the cloud adapter when a cloud feature is built, as the next section records.
+
+CLOUD STORAGE ADAPTERS
+
+TERMS USED IN THIS SECTION
+
+• A feature flag is a named switch in the build file that adds optional code, and here the three flags are google_cloud, amazon_web_services and microsoft_azure.
+
+• An object store is a service that keeps files as named objects in a bucket or container, which is what Google Cloud Storage, Amazon Simple Storage Service and Azure Blob Storage are.
+
+• A runtime is the engine that runs asynchronous calls, which are calls that wait for a network answer without blocking a thread.
+
+• A factory is a small part that builds another part on request, and here it builds the store for one container, so tests can replace it with a fake.
+
+THE CHOICE
+
+The Architecture document allowed either an open-source object storage crate or the platform web interfaces through a small web client, and this change chose the crate.
+
+• The crate is object_store, which is licensed Apache-2.0 and gives one interface for all three platforms, with a builder for each that reads that platform's standard environment variables, credential files and attached service identity.
+
+• The alternative was to write three request signers by hand, which would be three times the code that nobody can test without a real account, and signing mistakes are security mistakes.
+
+• The cost is that the crate is asynchronous and pulls in a web client, so the code is behind the three feature flags and the default build contains none of it.
+
+• The calls are made synchronous by a small current-thread runtime of the tokio crate, one thread and no worker pool, which keeps the storage trait unchanged.
+
+• The core never names any of this, because the trait storage_adapter and the module location are built in every configuration and the cloud module and the three platform files exist only when a flag is set.
+
+HOW THE PARTS FIT
+
+• The module cloud_storage holds the adapter and the factory trait, and each platform has its own file, platform_google_cloud, platform_amazon_web_services and platform_microsoft_azure, which is the only file that names that platform's builder.
+
+• The program uses the cloud adapter only when a cloud feature is built, and it hands local paths to the local adapter unchanged, so a local run behaves the same in both builds.
+
+• Each platform file also offers a function that takes a builder, so tests can pass a builder that reads no real environment.
+
+DECISIONS
+
+• The address abfss://container@account.dfs.core.windows.net/path and the short form abfss://container/path are both accepted, because the Architecture document shows the short form, and the short form takes its account from the standard environment variable of the platform.
+
+• A trailing slash is dropped, an empty path names the root of the container, and an empty, single dot or double dot path segment is refused, as is an encoded dot, so a path cannot climb out of the folder named.
+
+• The trait storage_adapter gained one method, storage_adapter_size, with a default that answers that the size is unknown, and the cloud adapter answers it with a head request that fetches no object bytes.
+
+• The function fingerprinting_fingerprint_file asks for the size first and gives the usual file_too_large warning without reading the object when the size is over maximum_file_bytes, so a huge object is never pulled into memory only to be refused, and the check against the bytes that were read stays as a second guard.
+
+• Reads of small files such as configuration, waiver and baseline files are not size-checked before reading, and that is a known limit.
+
+• A store error is never copied into a message, because it could carry an address or a token, and the message names the location and gives one of three plain reasons.
+
+• Listing returns full addresses that can be read back, sorted, with the ignore patterns applied to the path below the root, and a root with nothing under it is a location error, as with a missing local folder.
+
+• The version stays 0.1.0, because the program stamps its own version into every manifest, and moving to 0.2.0 would change the bytes of 10 of the 26 recorded conformance cases, and the rule for this change was that conformance output must not change.
+
+WHAT THE TESTS FOUND ABOUT THE CLOUD CHANGE
+
+• The first simulated scan through a cloud address differed from the local scan, because the identifier of a finding was a hash of the full locations of its members and findings were listed in identifier order. Version five fixed this by hashing and sorting locations taken below the scan root, and a new test scans two copies of the example files under different root names and requires equal identifiers in equal order.
+
+• Reading every request path through the recording fake showed that exists asks for the metadata first and for a listing second, so a folder address also counts as existing.
+
+WHAT THE TESTS FOUND
+
+• Hand-written arithmetic with variables in between was first classified unclassified_function, and that led to the inlining decision.
+
+• Hash differences between equivalent z-scores led to the recognition_source decision.
+
+• A waived copy hiding a four-member cluster led to the pair-waiver decision.
+
+• The command hash accepted zero inputs until the option was marked as required.
+
+• A text with 400000 additions in a row, and one with 100000 chained calls, overflowed the stack and aborted the process with exit code 134, which is the worst possible result. The fix measures bracket depth and the length of operator, call and attribute chains before parsing, and refuses the text with an unparseable_operation warning. After the fix all four hostile texts, additions, brackets, calls and attributes, give a warning and exit code 0.
+
+• The in-memory storage fake accepted a folder with no files, which the real adapter rejects, and tests of exit code 3 exposed the difference, so the fake now fails the same way.
+
+• The diff command first scored two equivalent-type operations by sketch alone, giving 0.0547 beside a single named difference, which misled readers, and the same-type rule above replaced it.
+
+TEST RESULTS
+
+• Chicago style tests number 14 in the file chicago_core, and cover renaming, reordering, constants, library equivalents, hand-written z-scores, known digests, reproducible similarity values, the threshold, named drift, waiver rules, unparseable input, modern syntax, and alias table rules.
+
+• London style tests number 6 in the file london_boundaries, and use the in-memory storage that records its calls, a counting clock, and captured output streams, to check storage calls, output destinations, clock use, exit codes by situation, scan gates, and cloud refusals.
+
+• Property tests number 5, with 64 generated cases each, and check that renaming and operand permutation never change a hash, that normalization is idempotent, that classification is symmetric and self comparison is identical, and that arbitrary text and bytes never panic any parser.
+
+• Input and schema tests number 3, and check ONNX and TensorFlow graph files, SQL cases, and that every document the tool writes validates against its published schema.
+
+• The conformance test replays 26 recorded cases byte for byte and each case twice.
+
+• Location parsing tests number 4 in the file location_parsing, and cover good and bad forms, trailing slashes, empty paths and path traversal.
+
+• Cloud storage tests number 16 in the file cloud_storage (15 at first) and exist only when a cloud feature is built, and they use a simulated store held in memory and never touch a network.
+
+• They cover the same input read through gs, s3 and abfss forms against the local path, the exact paths requested by a hand-written recording fake, listing order and ignore patterns, write then read, missing objects, denied access with a secret that must not be printed, missing credentials, bad locations that must open no store, an oversized object that must be asked about and not read, local paths passing through, and the wiring of each platform file with fake test keys.
+
+• The default total includes test_scan_and_diff_scores_agree, which was added when the scan and the diff command were found to report different scores for one pair.
+
+• Emulator tests number 3 in the file emulator_storage, one per cloud platform, and each does nothing except print a SKIPPED note unless the environment variable EMULATOR_TESTS is set to 1, so a plain cargo test stays free of any network use.
+
+• With EMULATOR_TESTS set to 1 each emulator test talks to a free open source look-alike of its cloud storage service running on this computer, and checks writing then reading back byte for byte, existence of an object, of a folder and of an absent name, sorted listing under a prefix, a missing object giving exit code 3, an oversized object refused from its size, and the scan and hash commands giving the same result as on the same files read locally, both in process and through the real program started with only the standard variables of the platform.
+
+• One cloud storage test was added in the file cloud_storage for the new Google emulator convention, which makes 16 cloud storage tests.
+
+• Total with the default features: 34 tests, all passing.
+
+• Total with all features: 53 tests, all passing, which are the 34, the 16 cloud storage tests, and the 3 emulator tests, and the same 53 pass with EMULATOR_TESTS set to 1, when the 3 emulator tests do their real work.
+
+• The checker for the English Readable Code comment rule reports 0 violations on every Rust file, and no file exceeds 500 lines, and no function exceeds 50 lines by the checker used.
+
+• Clippy reports no warnings with the default features and none with all features.
+
+PERFORMANCE MEASURED
+
+• A scan of 1000 small Python files in release mode took 0.27 seconds of wall time on the build machine.
+
+• This is one measurement of one kind of input and is not a promise for real repositories.
+
+• The run-time limit in the Specification was not measured on a large repository.
+
+WHAT THE EMULATOR TESTS TAUGHT
+
+An emulator is a program that imitates a cloud service on the local computer so that code can be tested without a cloud account.
+
+The three emulators used are moto version 5.2.7 for Amazon Simple Storage Service, fake-gcs-server version 1.56.1 for Google Cloud Storage, and Azurite version 3.38.0 for Azure Blob Storage, and all three were already running on 127.0.0.1 and were neither started nor changed by the tests.
+
+The tests run only against those local addresses, make no call to any real cloud, and use only dummy keys for Amazon and the well-known public development account of Azurite, and nothing for Google.
+
+Defect found and fixed: the Google adapter had no way to be pointed at a local look-alike.
+
+The object_store crate does not read the standard emulator variable STORAGE_EMULATOR_HOST, so a build with the feature google_cloud could only ever contact the real service.
+
+The file platform_google_cloud now reads STORAGE_EMULATOR_HOST, accepts a bare host and port such as 127.0.0.1:4443 or a full address, points the client there, and sends no credentials.
+
+The change sits behind the same feature flag, the default build gained no dependency, no secret is read, accepted or logged, and the unit test test_google_emulator_convention checks both spellings.
+
+The Amazon adapter needed no change, because the standard variables AWS_ENDPOINT, AWS_ALLOW_HTTP, AWS_REGION, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY already reach it through the credential search of the object_store crate, with path-style addressing as the default.
+
+The Azure adapter needed no change either, because the standard variable AZURE_STORAGE_USE_EMULATOR set to true selects the library's emulator setting, which uses the public development account and key and the address in AZURITE_BLOB_STORAGE_URL, which defaults to http://127.0.0.1:10000.
+
+Limit of fake-gcs-server 1.56.1: it answers reading, size requests and listing from the object_store crate correctly, but it refuses the upload and the delete that the crate sends, so writing through the adapter to this emulator is refused with exit code 3 and a short message, and does not crash.
+
+This is a limit of the look-alike and not shown to be a defect of the adapter, because the crate uses the standard upload of the real service, which this test cannot reach.
+
+The tests therefore put the Google example objects in place through the emulator's own JSON upload interface, check that the adapter write is refused cleanly with exit code 3, and say so in the test log, and the write path of the Google adapter stays untested against any service.
+
+Limit of Azurite 3.38.0: it offers only the blob endpoint and not the data lake (dfs) endpoint, so the abfss address is tested through the blob interface only, and anything that depends on the hierarchical namespace of a real data lake account is untested.
+
+Limit of moto 5.2.7: it is a look-alike written from the published interface, so differences in permission rules, throttling and listing of very large folders are untested.
+
+The oversized object check shows that the size request returns the true size and that the tool then prints the file_too_large warning, but the tests cannot see on the server whether the bytes were fetched, so that part still rests on the London style test that records the requests of the adapter.
+
+Every test bucket or container is named with the prefix operation-fingerprint, includes the process number, and is emptied and removed when the test ends, even when a check fails.
+
+No other defect of the adapters was revealed by the emulator tests.
+
+REFINEMENT STATUS
+
+• question_python_parser_choice is settled by the measurement above.
+
+• question_integer_float_equality is settled by the decision above.
+
+• The question of the cloud adapters is answered in code and checked against free open source emulators of all three services, and it is not yet answered in practice, because no test has touched a real cloud, and how each platform behaves with real credentials, real latency and real permission rules is unmeasured.
+
+• Questions about the serve command and the thin libraries stay open because they were not built.

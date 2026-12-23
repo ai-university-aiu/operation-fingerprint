@@ -370,6 +370,19 @@ mod google {
         // Check that the store exists - Purpose: Wiring works
         assert!(result.is_ok() || result.err().unwrap().message.contains("gs://bucket"));
     }
+
+    // Mark as a test - Purpose: Run under the test harness
+    #[test]
+    // Define the test - Purpose: The standard emulator convention, with a bare host or a full address, gives a store that needs no credential search
+    fn test_google_emulator_convention() {
+        // Loop block: for each accepted spelling, build a store - Purpose: A bare host and port and an explicit scheme both work
+        for host in ["127.0.0.1:4443", "http://127.0.0.1:4443"] {
+            // Point a blank builder at the host - Purpose: No environment is read and no network call is made
+            let builder = operation_fingerprint::platform_google_cloud::platform_google_cloud_apply_emulator(object_store::gcp::GoogleCloudStorageBuilder::new(), host);
+            // Finish the store - Purpose: Building must succeed without any credential
+            assert!(operation_fingerprint::platform_google_cloud::platform_google_cloud_open_store_from_builder(builder, "bucket").is_ok(), "{host}");
+        }
+    }
 }
 
 // Apply the attribute below to the next item - Purpose: Control how the compiler treats it
