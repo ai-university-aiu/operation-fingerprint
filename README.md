@@ -19,7 +19,7 @@
 
 ## Status: version 0.1.0 is built
 
-Version 0.1.0 is working, tested Rust. The command `cargo test` runs 28 tests and all 28 pass, and `cargo build --release` is green. Everything was run on one Linux machine only. macOS, Windows, and every cloud platform are untested.
+Version 0.1.0 is working, tested Rust. The command `cargo test` runs 29 tests and all 29 pass, and `cargo build --release` is green. Everything was run on one Linux machine only. macOS, Windows, and every cloud platform are untested.
 
 **What is built:** the commands `hash`, `diff`, `scan_repository`, `validate_manifest`, and `list_aliases`. Input from Python, SQL, ONNX graph files, and TensorFlow graph files. A starter alias table in `alias_tables/`, normalization, the specification hash and the syntax tree hash, MinHash and SimHash similarity, waivers, JSON, text, DOT, and SARIF output, 11 JSON schemas in `schemas/`, the exit codes, and a 26-case byte-exact conformance suite in `conformance/`.
 
@@ -44,12 +44,12 @@ Exit codes: 0 success, 1 a finding or failed gate, 2 configuration or schema err
 |---|---|
 | [Definition](docs/1_Definition_v1.txt) | what the tool is, what it is not, and why it exists (the vision) |
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
-| [Pseudocode](docs/3_Pseudocode_v2.txt) | every algorithm, written in English Readable Code |
+| [Pseudocode](docs/3_Pseudocode_v3.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v2.txt) | the test plan, risks, and gate checklist |
-| [Completion](docs/6_Completion_v2.txt) | the honest status report |
-| [Demonstration](docs/7_Demonstration_v2.txt) | the plan for showing the tool to the world |
-| [Announcing paper](paper/operation_fingerprint_paper_v1.txt) | the scientific paper that announces version 0.1.0 |
+| [Refinement](docs/5_Refinement_v3.txt) | the test plan, risks, and gate checklist |
+| [Completion](docs/6_Completion_v3.txt) | the honest status report |
+| [Demonstration](docs/7_Demonstration_v3.txt) | the plan for showing the tool to the world |
+| [Announcing paper](paper/operation_fingerprint_paper_v2.txt) | the scientific paper that announces version 0.1.0 |
 
 ## How it is built
 

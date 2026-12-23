@@ -137,12 +137,32 @@ fn difference_description_score(left: &OperationDescription, right: &OperationDe
     similarity_round(1.0 - (differing + usize::from(left.operation_type != right.operation_type)) as f64 / total as f64)
 }
 
+// Define a function called difference_count_differences with two descriptions - Purpose: Count the settings and fields that differ without writing explanations
+fn difference_count_differences(left: &OperationDescription, right: &OperationDescription) -> usize {
+    // Collect the union of parameter names - Purpose: A setting present on one side only is a difference
+    let names: BTreeSet<&String> = left.parameters.keys().chain(right.parameters.keys()).collect();
+    // Count the settings whose values differ - Purpose: Absent settings read as absent on either side
+    let parameters = names.iter().filter(|name| left.parameters.get(**name) != right.parameters.get(**name)).count();
+    // Count the fields that differ - Purpose: The three named fields compared by their JSON text
+    let fields = usize::from(left.state_mode != right.state_mode) + usize::from(left.modality != right.modality) + usize::from(left.input_schema != right.input_schema);
+    // Return both counts added together - Purpose: The number of differences the report would list
+    parameters + fields
+}
+
+// Define a function called difference_pair_score with two descriptions, two vectors and a method - Purpose: Give the one similarity score that both the diff command and the repository scan report
+pub fn difference_pair_score(left: &OperationDescription, right: &OperationDescription, vectors: Option<(&SimilarityVector, &SimilarityVector)>, method: &str) -> f64 {
+    // Conditional block: different operation types are scored by their sketches when sketches exist - Purpose: Unrelated operations share no named settings to count
+    if let (true, Some((first, second))) = (left.operation_type != right.operation_type, vectors) { return similarity_compare_vectors(first, second, method); }
+    // Return the share of agreeing description items - Purpose: The same operation type is scored by what differs, so the number matches the named differences
+    difference_description_score(left, right, difference_count_differences(left, right))
+}
+
 // Define a function called difference_compare_sides with two sides, a table and a method - Purpose: Produce the full difference report
 pub fn difference_compare_sides(left: &ComparisonSide, right: &ComparisonSide, table: &AliasTable, method: &str) -> DifferenceReport {
     // Compare the descriptions - Purpose: Find every difference
     let (parameter_differences, field_differences) = difference_compare_descriptions(&left.description, &right.description, table);
-    // Compute the score - Purpose: Same operation type is scored by its description so the number matches the named differences, different types by their sketches
-    let score = match (&left.similarity_vector, &right.similarity_vector) { (Some(first), Some(second)) if left.description.operation_type != right.description.operation_type => similarity_compare_vectors(first, second, method), _ => difference_description_score(&left.description, &right.description, parameter_differences.len() + field_differences.len()) };
+    // Compute the score - Purpose: Use the one shared scoring rule so the scan and the diff agree
+    let score = difference_pair_score(&left.description, &right.description, left.similarity_vector.as_ref().zip(right.similarity_vector.as_ref()), method);
     // Decide the verdict - Purpose: Follow the Pseudocode
     let verdict = if left.description.operation_type != right.description.operation_type { "different_operation" } else if !field_differences.is_empty() { "structural_difference" } else if !parameter_differences.is_empty() { "parameter_drift" } else if left.syntax_tree_hash == right.syntax_tree_hash { "identical" } else { "equivalent" };
     // Return the report - Purpose: Hand it to the caller

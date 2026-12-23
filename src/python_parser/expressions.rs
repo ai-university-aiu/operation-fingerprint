@@ -268,7 +268,7 @@ pub fn python_parser_convert_expression(expression: &Expr, context: &mut PythonC
         // Arm for generator expressions - Purpose: Element and generators
         Expr::GeneratorExp(comprehension) => python_parser_convert_comprehension("generator_expression", &comprehension.elt, &comprehension.generators, context),
         // Arm for everything else - Purpose: Report instead of guessing
-        other => python_parser_unsupported(context, &format!("{:?}", other).split(['(', ' ']).next().unwrap_or("expression").to_string(), offset),
+        other => python_parser_unsupported(context, format!("{:?}", other).split(['(', ' ']).next().unwrap_or("expression"), offset),
     }
 }
 

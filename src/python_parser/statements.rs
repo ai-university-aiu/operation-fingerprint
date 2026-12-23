@@ -121,7 +121,7 @@ pub fn python_parser_convert_statement(statement: &Stmt, context: &mut PythonCon
         // Arm for return - Purpose: Keep the returned value
         Stmt::Return(value) => syntax_tree_node("return", "", value.value.iter().map(|inner| expr(inner)).collect()),
         // Arm for assignment - Purpose: Targets then value
-        Stmt::Assign(assign) => { let value = expr(&assign.value); let mut parts: Vec<SyntaxNode> = assign.targets.iter().map(|target| expr(target)).collect(); parts.push(value); syntax_tree_node("assign", "", parts) }
+        Stmt::Assign(assign) => { let value = expr(&assign.value); let mut parts: Vec<SyntaxNode> = assign.targets.iter().map(&mut expr).collect(); parts.push(value); syntax_tree_node("assign", "", parts) }
         // Arm for augmented assignment - Purpose: Target, operator word, value
         Stmt::AugAssign(assign) => { let value = expr(&assign.value); syntax_tree_node("augmented_assign", python_parser_operator_word(&assign.op), vec![expr(&assign.target), value]) }
         // Arm for annotated assignment - Purpose: Drop the annotation, keep target and value
@@ -164,7 +164,7 @@ fn python_parser_convert_compound(statement: &Stmt, context: &mut PythonContext)
         // Arm for try - Purpose: Body, handler bodies, else, finally
         Stmt::Try(attempt) => { let mut parts = vec![python_parser_block_node(&attempt.body, context)]; for handler in &attempt.handlers { let ast::ExceptHandler::ExceptHandler(inner) = handler; parts.push(python_parser_block_node(&inner.body, context)); } parts.push(python_parser_block_node(&attempt.orelse, context)); parts.push(python_parser_block_node(&attempt.finalbody, context)); syntax_tree_node("try", "", parts) }
         // Arm for everything else - Purpose: Report instead of guessing
-        other => python_parser_unsupported(context, &format!("{:?}", other).split(['(', ' ']).next().unwrap_or("statement").to_string(), u32::from(other.range().start()) as usize),
+        other => python_parser_unsupported(context, format!("{:?}", other).split(['(', ' ']).next().unwrap_or("statement"), u32::from(other.range().start()) as usize),
     }
 }
 
