@@ -49,6 +49,7 @@ Exit codes: 0 success, 1 a finding or failed gate, 2 configuration or schema err
 | [Refinement](docs/5_Refinement_v2.txt) | the test plan, risks, and gate checklist |
 | [Completion](docs/6_Completion_v2.txt) | the honest status report |
 | [Demonstration](docs/7_Demonstration_v2.txt) | the plan for showing the tool to the world |
+| [Announcing paper](paper/operation_fingerprint_paper_v1.txt) | the scientific paper that announces version 0.1.0 |
 
 ## How it is built
 
