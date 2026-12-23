@@ -67,10 +67,8 @@ pub fn python_parser_parse(text: &str, location: &str) -> ParsedFile {
             return parsed;
         }
     };
-    // Create the context - Purpose: Share imports and constants
-    let mut context = PythonContext::default();
-    // Compute the line starts - Purpose: Enable line lookups
-    context.line_starts = std::iter::once(0).chain(text.match_indices('\n').map(|(index, _)| index + 1)).collect();
+    // Create the context with its line starts computed so line lookups work - Purpose: Share imports and constants and enable line lookups
+    let mut context = PythonContext { line_starts: std::iter::once(0).chain(text.match_indices('\n').map(|(index, _)| index + 1)).collect(), ..PythonContext::default() };
     // Collect imports and constants from the module level - Purpose: Resolve names inside functions
     statements::python_parser_collect_module_facts(&suite, &mut context);
     // Collect candidates - Purpose: Every function and the loose module-level code

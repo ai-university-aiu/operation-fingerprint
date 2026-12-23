@@ -143,6 +143,8 @@ fn test_threshold_respected() {
     let mut left = common_fingerprint("a.py", ORIGINAL).records.remove(0);
     // Take another - Purpose: The second record
     let mut right = common_fingerprint("b.py", "def f(a, b):\n    return a - b\n").records.remove(0);
+    // Give the second record a different operation type - Purpose: Different operation types are scored by their sketches, which is what this test adjusts
+    right.operation_description.operation_type = "other_operation".to_string();
     // Make the signatures agree in exactly 109 of 128 positions - Purpose: Score 0.8516, above the threshold of 0.85
     right.similarity_vector.minhash_signature = left.similarity_vector.minhash_signature.clone();
     // Loop block: change 19 positions - Purpose: Leave 109 agreeing
@@ -181,6 +183,24 @@ fn test_drift_named() {
     assert_eq!((resize_report.verdict.as_str(), resize_report.parameter_differences[0].parameter_name.as_str(), resize_report.parameter_differences[0].left_value.as_str(), resize_report.parameter_differences[0].right_value.as_str()), ("parameter_drift", "interpolation", "bilinear", "nearest"));
     // Compare a record with itself - Purpose: identical
     assert_eq!(difference_compare_sides(&difference_side_from_record(&population), &difference_side_from_record(&population), &common_settings().alias_table, "minhash").verdict, "identical");
+}
+
+// Mark as a test - Purpose: Run under the test harness
+#[test]
+// Define the test - Purpose: The scan and the diff command report the same score for the same pair, which was a defect before
+fn test_scan_and_diff_scores_agree() {
+    // Fingerprint a population standardization - Purpose: One side of the pair
+    let population = common_fingerprint("a.py", "import numpy as np\n\n\ndef f(x):\n    return (x - np.mean(x)) / np.std(x, ddof=0)\n").records.remove(0);
+    // Fingerprint a sample standardization - Purpose: The other side, differing only in one setting
+    let sample = common_fingerprint("b.py", "import numpy as np\n\n\ndef f(x):\n    return (x - np.mean(x)) / np.std(x, ddof=1)\n").records.remove(0);
+    // Ask the diff command's code for its score - Purpose: The reference answer
+    let report = difference_compare_sides(&difference_side_from_record(&population), &difference_side_from_record(&sample), &common_settings().alias_table, "both");
+    // Ask the scan's classifier for its score - Purpose: The answer that used to disagree
+    let (class, score) = matching_classify_pair(&population, &sample, 0.85, "both");
+    // Check that the two scores are equal and below one - Purpose: A changed setting must lower the score
+    assert!(score == report.similarity_score && score < 1.0);
+    // Check the class - Purpose: Still a near duplicate, since the score is above the threshold and the meanings differ
+    assert_eq!(class, PairClass::NearDuplicate);
 }
 
 // Define a function called waiver_with with an owner and an expiry - Purpose: Build a waiver for the rule tests

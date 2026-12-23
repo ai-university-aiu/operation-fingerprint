@@ -1,0 +1,150 @@
+5_Refinement_v3.txt
+Repository: operation-fingerprint - Version 3 - 2026-12-23
+
+REFINEMENT
+
+This document records what the first build of operation-fingerprint taught, namely the measurement that chose the Python parser, the constants that were fixed, the decisions that were made, and what the tests found.
+
+Every figure below was measured on the build machine with the commands named in the text, and no figure is a target.
+
+TERMS USED IN THIS DOCUMENT
+
+• A parser is a program that reads source text and builds a tree that shows its structure.
+
+• An abstract syntax tree (AST) is the tree a parser builds from source text.
+
+• MinHash is a sketch of a set made of many small minimum values, and the share of equal values in two sketches estimates how much the two sets overlap.
+
+• SimHash is a sketch that gives similar inputs similar bit patterns.
+
+• A shingle is a short run of neighbouring items, used here as a run of three node labels.
+
+• A property test states a rule that must hold for many generated inputs and lets a tool search for a counterexample.
+
+• The Chicago School of test-driven development tests real parts working together, and the London School tests one part against stand-in fakes called mocks.
+
+• A conformance suite is a fixed set of inputs and expected outputs that must be reproduced byte for byte.
+
+THE PYTHON PARSER MEASUREMENT
+
+Two real candidates were built into a throw-away probe program in release mode, and the same samples were given to both.
+
+The candidates were rustpython-parser version 0.4.0, which is written entirely in Rust, and tree-sitter-python, which is a Rust binding to a parser written in C.
+
+A hand-written reader was not tried, because both candidates were already accurate enough that writing one would have cost more than it could save.
+
+• Sample one, a numpy z-score function: rustpython-parser parsed it in 96 microseconds and tree-sitter-python in 54 microseconds.
+
+• Sample two, a file using f-strings, match, the walrus operator, lambda, a decorator, and async: rustpython-parser took 80 microseconds and tree-sitter-python 74 microseconds, and both accepted it.
+
+• Sample three, Python 2 text such as print "x": rustpython-parser rejected it with an error, and tree-sitter-python accepted it without flagging an error.
+
+• Sample four, the broken text def f(: rustpython-parser rejected it in 3 microseconds, and tree-sitter-python flagged an error.
+
+• Sample five, a file of 1400 lines: rustpython-parser took 3.5 milliseconds and tree-sitter-python 5.8 milliseconds.
+
+The choice is rustpython-parser, for four reasons.
+
+• It gives a typed tree, so the converter is checked by the compiler.
+
+• It needs no C compiler, which keeps the Portability Commandment easy to meet on four platforms.
+
+• It is as fast as the other candidate on these samples.
+
+• It refuses Python 2 text, so that text becomes an honest unparseable_operation warning, whereas tree-sitter-python would have produced a wrong tree without any sign of trouble.
+
+The cost is that rustpython-parser stops at the first syntax error, so a file with one bad line gives no operations at all, and a warning names the failure.
+
+This settles question_python_parser_choice.
+
+CONSTANTS FIXED BY THE BUILD
+
+• MinHash uses 128 values, and each stored value is the top 32 bits of the 64-bit minimum, so a signature is a list of 128 unsigned numbers.
+
+• The seeds are made by a fixed splitmix sequence and the text hash is the Fowler-Noll-Vo (FNV-1a) hash, so signatures are the same on every machine.
+
+• SimHash uses 64 bits by majority vote, written as 16 hexadecimal digits.
+
+• A shingle is 3 node labels, and the labels of numbers, strings and variables are reduced to their kind alone, so that a changed constant does not break every shingle.
+
+• The score of two signatures is the fraction of positions that agree, rounded to 4 decimal places.
+
+• The default threshold is 0.85 and the default method is minhash, and the method both takes the larger of the two scores.
+
+• A scan compares every pair when it holds at most 2000 records, and above that it groups records by 32 bands of 4 values each and compares only pairs that share a band.
+
+• Other defaults: maximum_file_bytes 1000000, maximum_waiver_days 180, maximum_tree_depth 200, maximum_tree_nodes 100000.
+
+DECISIONS TO REVIEW
+
+• Integer and decimal equality, which settles question_integer_float_equality: the integer 1 and the decimal 1.0 become the same constant, written as the shortest text that reads back to the same number, in scientific form when the exponent is below minus 4 or above 15.
+
+• The recognition_source field is left out when the specification_hash is computed, because it records how an operation was recognized and not what it means, and without this a hand-written z-score and a library z-score gave different hashes.
+
+• Names that are assigned exactly once at the top level of a function are replaced by their value before hashing, so that a mean kept in a variable equals a mean written in place.
+
+• A waiver applies to a pair, so a waived copy gets its own waived finding and does not hide the unwaived duplicates beside it. Before this decision a waiver on one copy waived a whole cluster of four.
+
+• Alias table entries gained optional fields beyond the Specification, namely positional_parameters, data_argument_count, ignored_parameters and value_renames, because real library calls pass settings by position and under other names.
+
+• The method form of standard deviation with no ddof argument is recorded as unspecified, because numpy defaults to 0 and pandas to 1, and the tool refuses to guess.
+
+• Description-only comparisons, and comparisons of two operations of the same type, are scored by the share of equal description fields, so the number agrees with the named differences. Comparisons of different types are scored by their sketches.
+
+• The command line gained two options beyond the Specification, namely current_date, which fixes the date for waivers so tests and conformance are repeatable, and no_starter_alias_table.
+
+• The default log level is information, so every run ends with one JSON summary line on standard error.
+
+• The program runs on a thread with a 256 megabyte stack and a silent panic hook, and a panic gives exit code 4 and one short line.
+
+• The serve command and every cloud address return a clear not built message and a non-zero exit code, and are never faked.
+
+WHAT THE TESTS FOUND
+
+• Hand-written arithmetic with variables in between was first classified unclassified_function, and that led to the inlining decision.
+
+• Hash differences between equivalent z-scores led to the recognition_source decision.
+
+• A waived copy hiding a four-member cluster led to the pair-waiver decision.
+
+• The command hash accepted zero inputs until the option was marked as required.
+
+• A text with 400000 additions in a row, and one with 100000 chained calls, overflowed the stack and aborted the process with exit code 134, which is the worst possible result. The fix measures bracket depth and the length of operator, call and attribute chains before parsing, and refuses the text with an unparseable_operation warning. After the fix all four hostile texts, additions, brackets, calls and attributes, give a warning and exit code 0.
+
+• The in-memory storage fake accepted a folder with no files, which the real adapter rejects, and tests of exit code 3 exposed the difference, so the fake now fails the same way.
+
+• The diff command first scored two equivalent-type operations by sketch alone, giving 0.0547 beside a single named difference, which misled readers, and the same-type rule above replaced it.
+
+TEST RESULTS
+
+• Chicago style tests number 14 in the file chicago_core, and cover renaming, reordering, constants, library equivalents, hand-written z-scores, known digests, reproducible similarity values, the threshold, named drift, waiver rules, unparseable input, modern syntax, and alias table rules.
+
+• London style tests number 6 in the file london_boundaries, and use the in-memory storage that records its calls, a counting clock, and captured output streams, to check storage calls, output destinations, clock use, exit codes by situation, scan gates, and cloud refusals.
+
+• Property tests number 5, with 64 generated cases each, and check that renaming and operand permutation never change a hash, that normalization is idempotent, that classification is symmetric and self comparison is identical, and that arbitrary text and bytes never panic any parser.
+
+• Input and schema tests number 3, and check ONNX and TensorFlow graph files, SQL cases, and that every document the tool writes validates against its published schema.
+
+• The conformance test replays 26 recorded cases byte for byte and each case twice.
+
+• Total: 29 tests, all passing, including test_scan_and_diff_scores_agree, which was added when the scan and the diff command were found to report different scores for one pair.
+
+• The checker for the English Readable Code comment rule reports 0 violations on every Rust file, and no file exceeds 500 lines, and no function exceeds 50 lines by the checker used.
+
+• Clippy reports no warnings, after the seven style warnings of the earlier version were fixed.
+
+PERFORMANCE MEASURED
+
+• A scan of 1000 small Python files in release mode took 0.27 seconds of wall time on the build machine.
+
+• This is one measurement of one kind of input and is not a promise for real repositories.
+
+• The run-time limit in the Specification was not measured on a large repository.
+
+REFINEMENT STATUS
+
+• question_python_parser_choice is settled by the measurement above.
+
+• question_integer_float_equality is settled by the decision above.
+
+• Questions about the cloud adapters, the serve command, and the thin libraries stay open because they were not built.

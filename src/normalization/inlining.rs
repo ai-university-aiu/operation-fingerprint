@@ -18,7 +18,7 @@ fn normalization_count_assignments(node: &SyntaxNode, counts: &mut BTreeMap<Stri
 // Define a function called normalization_substitute with a node and the replacements - Purpose: Replace variable uses by their single assigned value
 fn normalization_substitute(node: SyntaxNode, replacements: &BTreeMap<String, SyntaxNode>) -> SyntaxNode {
     // Conditional block: a variable with a known value is replaced - Purpose: Copy propagation
-    if node.kind == "variable" { if let Some(value) = replacements.get(&node.value) { return value.clone(); } }
+    if node.kind == "variable" && let Some(value) = replacements.get(&node.value) { return value.clone(); }
     // Rebuild with substituted children - Purpose: Cover the whole tree
     SyntaxNode { kind: node.kind, value: node.value, children: node.children.into_iter().map(|child| normalization_substitute(child, replacements)).collect() }
 }

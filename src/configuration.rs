@@ -144,7 +144,7 @@ fn configuration_validate(settings: &Settings) -> Outcome<()> {
     // Conditional block: the method must be known - Purpose: Only three methods exist
     if !["minhash", "simhash", "both"].contains(&settings.similarity_method.as_str()) { return Err(error_model_configuration("similarity_method must be minhash, simhash or both")); }
     // Conditional block: a date override must be a real date - Purpose: Waiver rules depend on it
-    if let Some(date) = &settings.current_date { if crate::clock::clock_parse_date(date).is_none() { return Err(error_model_configuration("current_date must be written as year-month-day")); } }
+    if let Some(date) = &settings.current_date && crate::clock::clock_parse_date(date).is_none() { return Err(error_model_configuration("current_date must be written as year-month-day")); }
     // Return success - Purpose: Settings are usable
     Ok(())
 }

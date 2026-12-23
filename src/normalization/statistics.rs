@@ -44,7 +44,7 @@ fn normalization_build_statistic(name: &str, default_ddof: &str, operand: Syntax
         // Add the default keyword - Purpose: ddof zero or unspecified
         children.push(syntax_tree_node("keyword", "delta_degrees_of_freedom", vec![syntax_tree_leaf("string", if default_ddof.is_empty() { "unspecified" } else { default_ddof })]));
         // Conditional block: numeric defaults are numbers - Purpose: Match explicit numbers
-        if !default_ddof.is_empty() { if let Some(last) = children.last_mut() { last.children = vec![syntax_tree_leaf("number", default_ddof)]; } }
+        if !default_ddof.is_empty() && let Some(last) = children.last_mut() { last.children = vec![syntax_tree_leaf("number", default_ddof)]; }
     }
     // Return the statistic node - Purpose: Hand it to the caller
     syntax_tree_node("statistic", name, children)

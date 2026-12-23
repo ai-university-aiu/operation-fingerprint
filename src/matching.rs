@@ -1,7 +1,7 @@
 // Import the record type - Purpose: Classify pairs of records
 use crate::fingerprint_record::FingerprintRecord;
-// Import the similarity comparison - Purpose: Score pairs
-use crate::similarity::similarity_compare_vectors;
+// Import the shared pair score - Purpose: Make the scan score pairs exactly as the diff command does
+use crate::difference::difference_pair_score;
 
 // Derive the usual traits for the class - Purpose: Allow comparing and copying
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,7 +37,7 @@ pub fn matching_classify_pair(left: &FingerprintRecord, right: &FingerprintRecor
     // Conditional block: equal specification hashes are exact duplicates with score one - Purpose: Same meaning
     if left.specification_hash == right.specification_hash { return (PairClass::ExactDuplicate, 1.0); }
     // Compute the similarity score - Purpose: Needed for the other classes
-    let score = similarity_compare_vectors(&left.similarity_vector, &right.similarity_vector, method);
+    let score = difference_pair_score(&left.operation_description, &right.operation_description, Some((&left.similarity_vector, &right.similarity_vector)), method);
     // Conditional block: equal syntax tree hashes are structural twins - Purpose: Same shape, different meaning
     if left.syntax_tree_hash == right.syntax_tree_hash { return (PairClass::StructuralTwin, score); }
     // Conditional block: scores at or above the threshold are near duplicates - Purpose: Needs a person to review
