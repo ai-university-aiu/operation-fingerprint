@@ -19,21 +19,21 @@
 
 ## Status: version 0.1.0 is built
 
-Version 0.1.0 is working, tested Rust. The command `cargo test` runs 34 tests and all 34 pass, `cargo test --all-features` runs 49 and all 49 pass, and `cargo build --release` and `cargo build --release --all-features` are green. Everything was run on one Linux machine only. macOS and Windows are untested, and the cloud adapters were never run against a real cloud.
+Version 0.1.0 is working, tested Rust. The command `cargo test` runs 34 tests and all 34 pass, `cargo test --all-features` runs 53 and all 53 pass (3 of them are emulator tests that only print a skip note unless `EMULATOR_TESTS=1` is set), `EMULATOR_TESTS=1 cargo test --all-features` runs the same 53 against local storage emulators and all 53 pass, and `cargo build --release` and `cargo build --release --all-features` are green. Everything was run on one Linux machine only. macOS and Windows are untested, and the cloud adapters were never run against a real cloud, only against free open source emulators.
 
 **What is built:** the commands `hash`, `diff`, `scan_repository`, `validate_manifest`, and `list_aliases`. Input from Python, SQL, ONNX graph files, and TensorFlow graph files. A starter alias table in `alias_tables/`, normalization, the specification hash and the syntax tree hash, MinHash and SimHash similarity, waivers, JSON, text, DOT, and SARIF output, 11 JSON schemas in `schemas/`, the exit codes, and a 26-case byte-exact conformance suite in `conformance/`.
 
-**NOT BUILT:** the `serve` REST command (it prints a not built message and exits with 2), any test of the Google Cloud, Amazon Web Services, and Azure storage adapters against a real cloud (the adapters are built behind optional features, tested against a simulated store only, and in the default build cloud addresses exit with 3), the secret store adapter, the thin libraries for other languages, tracing and metrics, the run-time limit, tests on four platforms, and the software bill of materials with signatures.
+**NOT BUILT:** the `serve` REST command (it prints a not built message and exits with 2), any test of the Google Cloud, Amazon Web Services, and Azure storage adapters against a real cloud (the adapters are built behind optional features, tested against a simulated store and against free open source emulators, and in the default build cloud addresses exit with 3), the secret store adapter, the thin libraries for other languages, tracing and metrics, the run-time limit, tests on four platforms, and the software bill of materials with signatures.
 
-## Cloud storage (optional, untested against real clouds)
+## Cloud storage (optional, tested against emulators only, never against real clouds)
 
 Three optional Cargo features add cloud storage through the open source `object_store` crate. The default build contains none of this code and has no new dependency.
 
 | Feature | Address form | Status |
 |---|---|---|
-| `google_cloud` | `gs://bucket/path` | adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
-| `amazon_web_services` | `s3://bucket/path` | adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
-| `microsoft_azure` | `abfss://container@account.dfs.core.windows.net/path` or `abfss://container/path` | adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
+| `google_cloud` | `gs://bucket/path` | adapter BUILT, tested against the emulator fake-gcs-server 1.56.1 (writing through the adapter is refused by that emulator, so the write path is untested), real-cloud tests NOT RUN (untested) |
+| `amazon_web_services` | `s3://bucket/path` | adapter BUILT, tested against the emulator moto 5.2.7, real-cloud tests NOT RUN (untested) |
+| `microsoft_azure` | `abfss://container@account.dfs.core.windows.net/path` or `abfss://container/path` | adapter BUILT, tested against the emulator Azurite 3.38.0 through its blob endpoint only (it has no data lake endpoint), real-cloud tests NOT RUN (untested) |
 
 ```
 cargo build --release --features google_cloud
@@ -47,6 +47,22 @@ target/release/operation_fingerprint hash abfss://container@account.dfs.core.win
 ```
 
 Each platform uses its own standard credential search (environment variables, credential files, or an attached service identity), so the program never sees a secret and never prints one. A trailing slash is dropped, and an empty or dotted path segment is refused. A cloud address in a build without its feature exits with 3 and names the features. No platform is claimed as supported or tested against its real cloud. The version stays 0.1.0 because a new version would change the recorded conformance bytes.
+
+### Testing against free open source emulators
+
+The tests in `tests/emulator_storage.rs` run the real adapters against storage look-alikes on your own computer. They are skipped, with a printed note, unless `EMULATOR_TESTS=1` is set, so a plain `cargo test` never uses the network. Start the three emulators on 127.0.0.1 yourself, then run:
+
+```
+EMULATOR_TESTS=1 cargo test --all-features
+```
+
+| Platform | Emulator | Version tested | Licence (from its LICENSE file) | Where to get it | Address used |
+|---|---|---|---|---|---|
+| Amazon S3 | moto | 5.2.7 | Apache-2.0 | https://github.com/getmoto/moto (`pip install "moto[server]"`) | http://127.0.0.1:5001 |
+| Google Cloud Storage | fake-gcs-server | 1.56.1 | BSD style, with the copyright held by its author | https://github.com/fsouza/fake-gcs-server | http://127.0.0.1:4443 |
+| Azure Blob Storage | Azurite | 3.38.0 | MIT | https://github.com/Azure/Azurite (`npm install azurite`) | http://127.0.0.1:10000 |
+
+The standard variables that point the real program at an emulator are `STORAGE_EMULATOR_HOST=127.0.0.1:4443` for Google, `AWS_ENDPOINT`, `AWS_ALLOW_HTTP=true`, `AWS_REGION` and dummy `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` for Amazon, and `AZURE_STORAGE_USE_EMULATOR=true` for Azure, which uses the public development account of Azurite. Known limits: fake-gcs-server refuses the upload and delete the adapter sends, so writing to it is refused with exit code 3 and untested, and Azurite has no data lake endpoint. No real cloud is ever contacted by these tests.
 
 ## Build and use
 
@@ -69,10 +85,10 @@ Exit codes: 0 success, 1 a finding or failed gate, 2 configuration or schema err
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v4.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v5.txt) | the test plan, risks, and gate checklist |
-| [Completion](docs/6_Completion_v5.txt) | the honest status report |
-| [Demonstration](docs/7_Demonstration_v5.txt) | the plan for showing the tool to the world |
-| [Announcing paper](paper/operation_fingerprint_paper_v4.txt) | the scientific paper that announces version 0.1.0 |
+| [Refinement](docs/5_Refinement_v6.txt) | the test plan, risks, and gate checklist |
+| [Completion](docs/6_Completion_v6.txt) | the honest status report |
+| [Demonstration](docs/7_Demonstration_v6.txt) | the plan for showing the tool to the world |
+| [Announcing paper](paper/operation_fingerprint_paper_v5.txt) | the scientific paper that announces version 0.1.0 |
 
 ## How it is built
 

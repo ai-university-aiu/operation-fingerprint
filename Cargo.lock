@@ -1328,6 +1328,7 @@ name = "operation_fingerprint"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "base64 0.22.1",
  "clap",
  "futures",
  "jsonschema",
