@@ -1,0 +1,12 @@
+{
+  "waivers": [
+    {
+      "expires_at": "2027-02-01",
+      "finding_kind": "exact_duplicate",
+      "location_pattern": "conformance/inputs/sample_standardize_serving.py",
+      "owner": "data_platform_team",
+      "reason": "serving copy is generated from the training step",
+      "waiver_identifier": "waiver_serving_copy"
+    }
+  ]
+}

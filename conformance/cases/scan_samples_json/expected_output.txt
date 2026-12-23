@@ -1,0 +1,381 @@
+{
+  "files_scanned": 15,
+  "findings": [
+    {
+      "finding_identifier": "finding_5c4c472ce8aed497",
+      "finding_kind": "exact_duplicate",
+      "members": [
+        {
+          "fingerprint_identifier": "sha256:090bdfb8b1a518001c0cacad7e40ffef7a13401938d4075089f3b5133b54f966",
+          "source_location": {
+            "end_line": 1,
+            "language": "tensorflow_graph",
+            "location": "conformance/inputs/sample_resize_bilinear.pb",
+            "start_line": 1
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:43ea16006140d25a1215a0a90730bb07fff32d3157babae3fafc15eed182dc0a",
+          "source_location": {
+            "end_line": 1,
+            "language": "onnx_graph",
+            "location": "conformance/inputs/sample_resize_linear.onnx",
+            "start_line": 1
+          }
+        }
+      ],
+      "severity": "error",
+      "similarity_score": 1.0,
+      "waived": false
+    },
+    {
+      "finding_identifier": "finding_2654463767ad24f9",
+      "finding_kind": "exact_duplicate",
+      "members": [
+        {
+          "fingerprint_identifier": "sha256:7b69d8a183d711a534757a09374f9205631f30d8c3db8e19496dd1bfb34db8f5",
+          "source_location": {
+            "end_line": 2,
+            "language": "onnx_graph",
+            "location": "conformance/inputs/sample_resize_nearest.onnx",
+            "start_line": 2
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:a1a4376ec043d0927e3d76dbc1d7d3eab7d2578b7d3e414de95bcaeda2ae5a1c",
+          "source_location": {
+            "end_line": 2,
+            "language": "tensorflow_graph",
+            "location": "conformance/inputs/sample_resize_nearest.pb",
+            "start_line": 2
+          }
+        }
+      ],
+      "severity": "error",
+      "similarity_score": 1.0,
+      "waived": false
+    },
+    {
+      "finding_identifier": "finding_cf5e85c9cb574610",
+      "finding_kind": "exact_duplicate",
+      "members": [
+        {
+          "fingerprint_identifier": "sha256:6969b6cd5ca389f6d27c31bb08ed1c098004ffb75d7407a84f043be3aeac9b1e",
+          "source_location": {
+            "end_line": 8,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_handwritten.py",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:a5ca23f8f6f9b202f767aa66f35ed7c7650c3ca609d905cf7051dafbe3765aa5",
+          "source_location": {
+            "end_line": 7,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_serving.py",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:7f39ce55d1c092d839d441fec460bb70145947989e42322bb655974ab245b715",
+          "source_location": {
+            "end_line": 8,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_training.py",
+            "start_line": 5
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:e2090be53cc7733f3b90ebb0710d85f68fabac636fd25d51cc44b5dd045c63b6",
+          "source_location": {
+            "end_line": 4,
+            "language": "structured_query_language",
+            "location": "conformance/inputs/sample_standardize_window.sql",
+            "start_line": 4
+          }
+        }
+      ],
+      "severity": "error",
+      "similarity_score": 1.0,
+      "waived": false
+    },
+    {
+      "finding_identifier": "finding_f7c0e0354f6bdd9c",
+      "finding_kind": "exact_duplicate",
+      "members": [
+        {
+          "fingerprint_identifier": "sha256:6969b6cd5ca389f6d27c31bb08ed1c098004ffb75d7407a84f043be3aeac9b1e",
+          "source_location": {
+            "end_line": 8,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_handwritten.py",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:a5ca23f8f6f9b202f767aa66f35ed7c7650c3ca609d905cf7051dafbe3765aa5",
+          "source_location": {
+            "end_line": 7,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_serving.py",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:7f39ce55d1c092d839d441fec460bb70145947989e42322bb655974ab245b715",
+          "source_location": {
+            "end_line": 8,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_training.py",
+            "start_line": 5
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:e2090be53cc7733f3b90ebb0710d85f68fabac636fd25d51cc44b5dd045c63b6",
+          "source_location": {
+            "end_line": 4,
+            "language": "structured_query_language",
+            "location": "conformance/inputs/sample_standardize_window.sql",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:6969b6cd5ca389f6d27c31bb08ed1c098004ffb75d7407a84f043be3aeac9b1e",
+          "source_location": {
+            "end_line": 7,
+            "language": "python",
+            "location": "conformance/inputs/sample_waived_duplicate.py",
+            "start_line": 5
+          }
+        }
+      ],
+      "severity": "error",
+      "similarity_score": 1.0,
+      "waived": true,
+      "waiver_reference": "comment:conformance/inputs/sample_waived_duplicate.py:4"
+    },
+    {
+      "finding_identifier": "finding_f1fc29c6bb334d57",
+      "finding_kind": "exact_duplicate",
+      "members": [
+        {
+          "fingerprint_identifier": "sha256:d0f9d6258710dc901209ca0551fe1dc00eab68ca27de1292fe2e106671e146d1",
+          "source_location": {
+            "end_line": 5,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_sample_deviation.py",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:26ab4f45b1a9ce61117a3c3f464e80292dc5c579973e0567ebd11baabf3fd50d",
+          "source_location": {
+            "end_line": 2,
+            "language": "structured_query_language",
+            "location": "conformance/inputs/sample_standardize_window_sample.sql",
+            "start_line": 2
+          }
+        }
+      ],
+      "severity": "error",
+      "similarity_score": 1.0,
+      "waived": false
+    },
+    {
+      "finding_identifier": "finding_27037826740ea4d7",
+      "finding_kind": "near_duplicate",
+      "members": [
+        {
+          "fingerprint_identifier": "sha256:9d2599cf51587a7ce44566b7a33401654f443c6b03f9894913e92617ccacd5c2",
+          "source_location": {
+            "end_line": 5,
+            "language": "python",
+            "location": "conformance/inputs/sample_resize_bilinear.py",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:c22f0c62520206dbda5f83d9f369fa71843d564cee009c40133863296512bff7",
+          "source_location": {
+            "end_line": 5,
+            "language": "python",
+            "location": "conformance/inputs/sample_resize_nearest.py",
+            "start_line": 4
+          }
+        }
+      ],
+      "severity": "warning",
+      "similarity_score": 0.8672,
+      "waived": false
+    },
+    {
+      "finding_identifier": "finding_0c012f042608959c",
+      "finding_kind": "near_duplicate",
+      "members": [
+        {
+          "fingerprint_identifier": "sha256:6969b6cd5ca389f6d27c31bb08ed1c098004ffb75d7407a84f043be3aeac9b1e",
+          "source_location": {
+            "end_line": 8,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_handwritten.py",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:d0f9d6258710dc901209ca0551fe1dc00eab68ca27de1292fe2e106671e146d1",
+          "source_location": {
+            "end_line": 5,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_sample_deviation.py",
+            "start_line": 4
+          }
+        }
+      ],
+      "severity": "warning",
+      "similarity_score": 1.0,
+      "waived": false
+    },
+    {
+      "finding_identifier": "finding_1ef53f71ba95d9d1",
+      "finding_kind": "near_duplicate",
+      "members": [
+        {
+          "fingerprint_identifier": "sha256:d0f9d6258710dc901209ca0551fe1dc00eab68ca27de1292fe2e106671e146d1",
+          "source_location": {
+            "end_line": 5,
+            "language": "python",
+            "location": "conformance/inputs/sample_standardize_sample_deviation.py",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:6969b6cd5ca389f6d27c31bb08ed1c098004ffb75d7407a84f043be3aeac9b1e",
+          "source_location": {
+            "end_line": 7,
+            "language": "python",
+            "location": "conformance/inputs/sample_waived_duplicate.py",
+            "start_line": 5
+          }
+        }
+      ],
+      "severity": "warning",
+      "similarity_score": 1.0,
+      "waived": true,
+      "waiver_reference": "comment:conformance/inputs/sample_waived_duplicate.py:4"
+    },
+    {
+      "finding_identifier": "finding_92e2ed65264b5bac",
+      "finding_kind": "near_duplicate",
+      "members": [
+        {
+          "fingerprint_identifier": "sha256:e2090be53cc7733f3b90ebb0710d85f68fabac636fd25d51cc44b5dd045c63b6",
+          "source_location": {
+            "end_line": 4,
+            "language": "structured_query_language",
+            "location": "conformance/inputs/sample_standardize_window.sql",
+            "start_line": 4
+          }
+        },
+        {
+          "fingerprint_identifier": "sha256:26ab4f45b1a9ce61117a3c3f464e80292dc5c579973e0567ebd11baabf3fd50d",
+          "source_location": {
+            "end_line": 2,
+            "language": "structured_query_language",
+            "location": "conformance/inputs/sample_standardize_window_sample.sql",
+            "start_line": 2
+          }
+        }
+      ],
+      "severity": "warning",
+      "similarity_score": 1.0,
+      "waived": false
+    },
+    {
+      "finding_identifier": "finding_a77f7eeac9d3331f",
+      "finding_kind": "unparseable_operation",
+      "members": [
+        {
+          "source_location": {
+            "end_line": 1,
+            "language": "structured_query_language",
+            "location": "conformance/inputs/sample_broken_template.sql",
+            "start_line": 1
+          }
+        }
+      ],
+      "severity": "warning",
+      "similarity_score": 0.0,
+      "waived": false
+    },
+    {
+      "finding_identifier": "finding_86a3ca0cf065453d",
+      "finding_kind": "unparseable_operation",
+      "members": [
+        {
+          "source_location": {
+            "end_line": 2,
+            "language": "python",
+            "location": "conformance/inputs/sample_eval_block.py",
+            "start_line": 2
+          }
+        }
+      ],
+      "severity": "warning",
+      "similarity_score": 0.0,
+      "waived": false
+    }
+  ],
+  "operations_found": 13,
+  "root_location": "conformance/inputs",
+  "schema_version": "1",
+  "similarity_method": "minhash",
+  "threshold": 0.85,
+  "verdict": "pass",
+  "warnings": [
+    {
+      "message": "dynamic reflection through eval",
+      "severity": "warning",
+      "source_location": {
+        "end_line": 2,
+        "language": "python",
+        "location": "conformance/inputs/sample_eval_block.py",
+        "start_line": 2
+      },
+      "warning_code": "dynamic_reflection"
+    },
+    {
+      "message": "the graph operation onnx.Gather is not in the alias table, and 1 node(s) of it were not fingerprinted",
+      "severity": "note",
+      "source_location": {
+        "end_line": 1,
+        "language": "onnx_graph",
+        "location": "conformance/inputs/sample_resize_nearest.onnx",
+        "start_line": 1
+      },
+      "warning_code": "unknown_library_call"
+    },
+    {
+      "message": "the graph operation tensorflow_graph.GatherV2 is not in the alias table, and 1 node(s) of it were not fingerprinted",
+      "severity": "note",
+      "source_location": {
+        "end_line": 1,
+        "language": "tensorflow_graph",
+        "location": "conformance/inputs/sample_resize_nearest.pb",
+        "start_line": 1
+      },
+      "warning_code": "unknown_library_call"
+    },
+    {
+      "message": "the SQL text could not be parsed by any supported dialect",
+      "severity": "warning",
+      "source_location": {
+        "end_line": 1,
+        "language": "structured_query_language",
+        "location": "conformance/inputs/sample_broken_template.sql",
+        "start_line": 1
+      },
+      "warning_code": "unparseable_operation"
+    }
+  ]
+}

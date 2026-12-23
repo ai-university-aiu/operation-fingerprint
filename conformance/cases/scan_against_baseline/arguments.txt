@@ -1,0 +1,12 @@
+scan_repository
+conformance/inputs
+--baseline_manifest
+conformance/cases/hash_standardize_training/expected_output.txt
+--only_paths_listed_in
+conformance/changed_paths.txt
+--output_format
+text
+--log_level
+error
+--current_date
+2026-12-23

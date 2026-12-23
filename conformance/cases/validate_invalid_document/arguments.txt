@@ -1,0 +1,6 @@
+validate_manifest
+conformance/invalid_manifest.json
+--log_level
+error
+--current_date
+2026-12-23

@@ -1,0 +1,9 @@
+{
+  "field_differences": [],
+  "left_location": "conformance/inputs/sample_resize_nearest.onnx",
+  "parameter_differences": [],
+  "right_location": "conformance/inputs/sample_resize_nearest.pb",
+  "schema_version": "1",
+  "similarity_score": 1.0,
+  "verdict": "equivalent"
+}

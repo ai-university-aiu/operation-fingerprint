@@ -1,0 +1,9 @@
+{
+  "field_differences": [],
+  "left_location": "conformance/inputs/sample_standardize_training.py",
+  "parameter_differences": [],
+  "right_location": "conformance/inputs/sample_standardize_serving.py",
+  "schema_version": "1",
+  "similarity_score": 1.0,
+  "verdict": "equivalent"
+}

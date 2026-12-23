@@ -1,0 +1,32 @@
+bucketize
+  numpy.digitize
+  pandas.cut
+clip_values
+  numpy.clip
+  tensorflow.clip_by_value
+  torch.clamp
+log_transform
+  numpy.log1p
+  sql.log1p
+  tensorflow.math.log1p
+  torch.log1p
+min_max_scale
+  sklearn.preprocessing.MinMaxScaler
+  sklearn.preprocessing.minmax_scale
+  tensorflow_transform.scale_to_0_1
+one_hot_encode
+  sklearn.preprocessing.OneHotEncoder
+  tensorflow.one_hot
+resize_image
+  cv2.resize
+  onnx.Resize
+  tensorflow.image.resize
+  tensorflow_graph.ResizeBilinear
+  tensorflow_graph.ResizeNearestNeighbor
+  torchvision.transforms.Resize
+term_frequency_inverse_document_frequency
+  sklearn.feature_extraction.text.TfidfVectorizer
+z_score_normalize
+  sklearn.preprocessing.StandardScaler
+  sklearn.preprocessing.scale
+  tensorflow_transform.scale_to_z_score

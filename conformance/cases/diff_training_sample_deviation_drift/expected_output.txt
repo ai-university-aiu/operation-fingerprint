@@ -1,0 +1,16 @@
+{
+  "field_differences": [],
+  "left_location": "conformance/inputs/sample_standardize_training.py",
+  "parameter_differences": [
+    {
+      "drift_explanation": "delta_degrees_of_freedom 0 means population standard deviation, which divides by the count n, while 1 means sample standard deviation, which divides by n minus one",
+      "left_value": "0",
+      "parameter_name": "delta_degrees_of_freedom",
+      "right_value": "1"
+    }
+  ],
+  "right_location": "conformance/inputs/sample_standardize_sample_deviation.py",
+  "schema_version": "1",
+  "similarity_score": 0.875,
+  "verdict": "parameter_drift"
+}

@@ -1,0 +1,6 @@
+hash
+conformance/inputs/sample_broken_template.sql
+--log_level
+error
+--current_date
+2026-12-23

@@ -1,0 +1,20 @@
+{
+  "alias_table_version": "1",
+  "fingerprints": [],
+  "schema_version": "1",
+  "similarity_version": "1",
+  "tool_version": "0.1.0",
+  "warnings": [
+    {
+      "message": "dynamic reflection through eval",
+      "severity": "warning",
+      "source_location": {
+        "end_line": 2,
+        "language": "python",
+        "location": "conformance/inputs/sample_eval_block.py",
+        "start_line": 2
+      },
+      "warning_code": "dynamic_reflection"
+    }
+  ]
+}
