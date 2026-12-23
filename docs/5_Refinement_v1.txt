@@ -1,0 +1,206 @@
+5_Refinement_v1.txt
+Repository: operation-fingerprint - Version 1 - 2026-12-23
+
+REFINEMENT
+
+This document is the plan for improving operation-fingerprint through repeated cycles of testing and revision, and no code exists yet, so every item below is a plan and not a result.
+
+TERMS USED IN THIS DOCUMENT
+
+• Test-driven development (TDD) is the practice of writing an automated test that fails first, then writing just enough code to make it pass, then cleaning up, a cycle called Red-Green-Refactor.
+
+• The Chicago School of TDD tests units together with their real collaborators and checks the resulting answer or state, with few or no mocks.
+
+• The London School of TDD tests each unit in isolation by replacing its collaborators with mocks, which are stand-in fake versions, and checks the conversation between units.
+
+• A property test states a rule that must hold for many generated inputs and lets a tool search for a counterexample.
+
+• A fixture is a fixed example input kept in the repository for tests.
+
+• A conformance suite is a fixed set of example inputs and expected outputs that every implementation must reproduce exactly.
+
+HOW THE TWO SCHOOLS SPLIT THE WORK
+
+Chicago style is used for the core logic, where rules and calculations are best judged by their results with real parts working together.
+
+London style is used at the boundaries, where the code meets storage, secrets, the clock, a network, or another process, because there a mock stands in for what cannot be run in a test.
+
+CHICAGO STYLE TESTS
+
+• test_rename_changes_nothing - normalization with real parsers confirms that renamed variables, new layout, and edited comments leave both hashes unchanged.
+
+• test_reorder_changes_nothing - swapped operands of addition, multiplication, minimum, maximum, logical and, logical or, and equality leave the specification_hash unchanged.
+
+• test_constants_agree - 1e-7, 0.0000001, and 1.0e-07 become one canonical text.
+
+• test_library_equivalents_agree - the scikit-learn StandardScaler and tf.transform scale_to_z_score fixtures share one operation_type and one specification_hash when their settings agree.
+
+• test_hand_written_z_score_recognized - arithmetic that subtracts a mean and divides by a standard deviation is recognized as z_score_normalize.
+
+• test_known_digest_values - hashing a fixed text yields the published Secure Hash Algorithm 256-bit (SHA-256) digest, and hashing a fixed tree yields a stored value.
+
+• test_canonical_json_rules - key order, spacing, and number text match stored expected bytes.
+
+• test_similarity_reproducible - the same tree always yields the same minhash_signature and simhash_value, and these match stored values.
+
+• test_threshold_respected - pairs just above and just below the threshold are classified as near_duplicate and distinct.
+
+• test_drift_named - delta degrees of freedom of zero against one, and bilinear against nearest resizing, are each named in the difference_report.
+
+• test_expired_waiver_void and test_waiver_without_owner_rejected - the waiver rules hold with a fixed date.
+
+• test_planted_duplicates_found - a scan of the conformance repository reports exactly the planted exact and near duplicates.
+
+• test_manifest_reproducible - two runs on one input give identical bytes.
+
+LONDON STYLE TESTS
+
+• test_storage_adapter_calls - the fingerprinting module is tested with a mock storage adapter, confirming that it asks for exactly the locations given and nothing more.
+
+• test_cloud_adapters_translate_locations - each cloud adapter is tested with a mock of the platform's web interface, confirming that gs://, s3://, and abfss:// locations become the right requests.
+
+• test_secret_store_calls - the rest_interface module is tested with a mock secret store, confirming that the token is read once and never logged.
+
+• test_rest_matches_command_line - the web routes are tested with a mock command layer, confirming that each route calls the same public_interface function as its command.
+
+• test_exit_codes_by_situation - the command_line module is tested with mock findings, confirming each exit code arises in exactly its stated situation.
+
+• test_continuous_integration_reporters - each reporter is tested with a mock output channel, confirming the annotation dialect of its platform.
+
+• test_clock_is_injected - waiver expiry is tested with a mock clock, so no test depends on the real date.
+
+• test_library_wrappers - each thin library is tested with a mock program, confirming that it passes the right arguments and parses the answer.
+
+PROPERTY TESTS
+
+• Renaming any variable never changes a hash.
+
+• Permuting the operands of any commutative operation never changes a hash.
+
+• Hashing is idempotent, so normalizing an already normalized description changes nothing.
+
+• Classification is symmetric, so swapping the two records of a pair gives the same class and score.
+
+• A difference_report between a description and itself always has the verdict identical.
+
+• Any generated input produces either records or warnings and never a panic, which is Rust's name for a crash.
+
+THE CONFORMANCE SUITE
+
+• The conformance folder holds cases, and each case holds input files, a command line, and the expected JavaScript Object Notation (JSON) output byte for byte.
+
+• Case groups cover Python, Structured Query Language (SQL), TensorFlow graphs, and Open Neural Network Exchange (ONNX) nodes, each with at least a passing, a warning, and a failing example.
+
+• Case groups cover alias equivalence, commutative reordering, constant forms, drift explanations, waivers, exit codes, Static Analysis Results Interchange Format (SARIF) output, DOT graph description language output, and the web service.
+
+• The suite runs unchanged on open source software, Google Cloud Platform, Amazon Web Services, and Microsoft Azure, with inputs also read through gs://, s3://, and abfss://.
+
+• A thin library may claim a language only after passing every case and returning answers identical to the core.
+
+• Every defect found later becomes a new case before it is fixed.
+
+EDGE CASES TO COVER
+
+• An empty file, a file with only comments, and a file with a byte-order mark.
+
+• A very long single line, deeply nested expressions, and a file at exactly maximum_file_bytes.
+
+• Text that is not valid Unicode Transformation Format 8-bit (UTF-8), and Python files that declare another encoding.
+
+• Python 2 syntax, f-strings, decorators, lambda functions, and star arguments.
+
+• Calls through an alias such as an import renamed with as, and calls to attributes of objects built elsewhere.
+
+• Division by zero guarded by an epsilon, where epsilon appears as 1e-7 in one copy and as a named constant in another.
+
+• Integer one and decimal one in the same parameter, pending question_integer_float_equality.
+
+• Two entries in the alias table with the same library_name.
+
+• A waiver that expires today, and a waiver dated after maximum_waiver_days.
+
+• A symbolic link that leaves the scan root, and a folder with one hundred thousand files.
+
+• A manifest produced by an older tool_version, which must be read or rejected with a clear message.
+
+PERFORMANCE TARGETS
+
+These are targets to be measured on a stated laptop-class machine, and none has been measured.
+
+• One thousand Python files fingerprinted in under thirty seconds.
+
+• One file of one thousand lines fingerprinted in under two hundred milliseconds.
+
+• A diff of two descriptions in under fifty milliseconds.
+
+• Memory use under five hundred twelve mebibytes for ten thousand operations.
+
+• A web request for one file under one hundred kilobytes answered in under two hundred fifty milliseconds for ninety-five percent of requests.
+
+RISK REGISTER
+
+• risk_parser_coverage (likelihood medium, impact high) - Python in the real world uses idioms the parser misreads, and the mitigation is the unparseable_operation warning plus a growing conformance suite.
+
+• risk_false_alarms (likelihood medium, impact high) - too many near-duplicate warnings teach teams to ignore them, and the mitigation is a tunable threshold, waivers with owners, and reported scores.
+
+• risk_hash_instability (likelihood low, impact high) - a change in normalization silently changes every hash, and the mitigation is the versions stamped in each manifest and stored digest tests.
+
+• risk_alias_table_drift (likelihood high, impact medium) - the table falls behind new library releases, and the mitigation is that the table is data that teams extend, with a conflict check.
+
+• risk_number_formatting (likelihood medium, impact high) - decimal text of numbers differs between languages, and the mitigation is one canonical rule inside the core and stored expected bytes.
+
+• risk_platform_divergence (likelihood medium, impact medium) - a cloud adapter behaves differently, and the mitigation is the identical-output test on all four platforms before any platform is listed as supported.
+
+• risk_graph_format_change (likelihood medium, impact medium) - protocol buffer layouts evolve, and the mitigation is a version check that emits an unsupported_language warning.
+
+• risk_waiver_abuse (likelihood medium, impact medium) - teams waive everything, and the mitigation is owners, expiry, a maximum lifetime, and waivers shown in every report.
+
+• risk_scope_creep (likelihood medium, impact medium) - requests to check live data or to run code, and the mitigation is the list of non-goals in the Definition.
+
+• risk_performance_on_large_repositories (likelihood low, impact medium) - all-pairs comparison would be too slow, and the mitigation is the band-based candidate search.
+
+PHASE GATE CHECKLIST
+
+Each gate is a short checklist that a phase's document must satisfy, and the status shown is the honest status at version one of the documents.
+
+• Definition gate - concept stated in a sentence, audience and problem named, non-goals listed, seven principles written, three success measures checkable, owner named, and the document short; met in writing, and an independent reader has not yet checked it.
+
+• Specification gate - every requirement has a priority and a check, every requirement traces to a principle, the release scope is drawn, metrics are measurable, and every open question has an owner and a date; met in writing, and an independent reader has not yet checked it.
+
+• Pseudocode gate - every Must have requirement has its logic in English Readable Code, tests are planned for each piece, and no real code appears; met in writing, and an independent reader has not yet checked it.
+
+• Architecture gate - components and interfaces are defined, each hard decision is hidden in one module, choices are justified, and the design is fitted to the team; met in writing, and an independent reader has not yet checked it.
+
+• Refinement gate - tests pass in both styles, every Must have requirement is implemented, quality rules are met including the Annotation Verification conditions of English Readable Code, and the Definition is re-read and confirmed or changed through its change log; not met, because no code or test exists.
+
+• Completion gate - tests pass at the unit, integration, and system levels, user and developer documentation exist, the tool is deployed with monitoring, the security review is done, and stakeholders sign off; not met.
+
+• Demonstration gate - the demonstration runs honestly and can be reproduced by a skeptic, its results are compared with the success measures, and its limits are written down; not met.
+
+TRACKED REFINEMENTS
+
+• refinement_choose_python_parser - compare candidate Rust parsers on a sample of real preprocessing code, linked to question_python_parser_choice, status open.
+
+• refinement_choose_object_storage_approach - decide between an open-source object storage crate and direct web calls for the cloud adapters, status open.
+
+• refinement_choose_web_server_crate - pick the small web server crate, status open.
+
+• refinement_tune_similarity - choose the shingle size, signature length, and band layout by measurement, status open.
+
+• refinement_integer_float_rule - settle question_integer_float_equality with examples, status open.
+
+• refinement_starter_alias_table - write and test the starter alias table for the eight starter operation types, status open.
+
+• refinement_drift_hint_catalog - write drift explanations for the common parameters, status open.
+
+• refinement_annotation_checker - build a small checker for the Purpose clause rules in the Rust code, status open.
+
+• refinement_matrix_publication - publish the compatibility matrix with every platform marked untested until tested, status open.
+
+REFLECTION
+
+Chicago tests give the confidence that the answers are right, and London tests give the confidence that the boundaries are used correctly, and neither alone is enough.
+
+The riskiest bet is that normalization is good enough to catch real duplicates, and the conformance suite is the place where that bet will be tested against real code.
+
+If real code shows that equivalence cannot be decided without running it, the Definition would be revisited through its change log.

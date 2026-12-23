@@ -1,0 +1,156 @@
+1_Definition_v1.txt
+Repository: operation-fingerprint - Version 1 - 2026-12-23
+
+DEFINITION
+
+This document is the Vision Document of operation-fingerprint, written in the Definition phase of the Definition, Specification, Pseudocode, Architecture, Refinement, Completion, and Demonstration (DSPARCD) method.
+
+A phase is one stage of that method, and each phase produces one written document.
+
+THE ESSENCE IN ONE SENTENCE
+
+operation-fingerprint reads preprocessing code and model graphs, reduces every operation in them to one canonical description, and stamps that description with a content-addressed fingerprint, so that duplicate and near-duplicate operations are caught before code is merged.
+
+Preprocessing means the steps that clean and reshape raw data before a machine learning model sees it, such as scaling numbers or resizing pictures.
+
+Canonical means reduced to one agreed standard form, so that different spellings of the same idea look identical.
+
+A fingerprint is a short code computed from content, so that two things with the same content always receive the same code.
+
+Content-addressed means that the name of a thing is computed from the thing itself rather than chosen by a person.
+
+Merging means folding one person's finished changes into the shared main copy of the code.
+
+WHAT IT IS
+
+• A small, deterministic command-line program and library, written once in the Rust programming language, that anyone can run on a laptop, in a build job, or as a local web service.
+
+• A normalizer that strips away names, formatting, comments, and harmless ordering differences, so that only the meaning of each operation remains.
+
+• A fingerprint maker that gives each operation two hashes, where a hash is a fixed-length code computed from data, with the property that changing the data changes the code.
+
+◦ The specification hash covers the meaning of the operation, so two differently written but equivalent operations share it.
+
+◦ The syntax tree hash covers the shape of the written code, with variable names, comments, and whitespace ignored.
+
+• A near-duplicate detector that scores how alike two operations are, using MinHash and SimHash, which are two well-known methods for estimating similarity from compact sketches.
+
+• A drift highlighter that compares two canonical descriptions and names the exact setting that differs, such as a standard deviation computed with one degree of freedom against zero.
+
+• A producer of open-format outputs, namely JavaScript Object Notation (JSON), the DOT graph description language, and the Static Analysis Results Interchange Format (SARIF).
+
+WHAT IT IS NOT
+
+• It is not a data validator, and it never looks at live data distributions.
+
+• It is not a lineage tracker, and it does not follow features across running services.
+
+• It is not a code runner, because it reads code as text and graphs as data and never executes either.
+
+• It is not a code formatter, a linter for general style, or a refactoring tool, and it never edits the files it reads.
+
+• It is not a machine learning model, and it uses no learned or hidden weights, so every verdict can be traced to visible rules.
+
+• It is not tied to any cloud, and it requires no account with any vendor.
+
+• It is not a replacement for human review, because a near-duplicate verdict asks a person to review rather than ordering a merge.
+
+GUIDING PRINCIPLES
+
+• principle_same_input_same_answer - the same input produces byte-for-byte the same output on every machine and every platform.
+
+• principle_never_skip_silently - anything the tool cannot understand is reported as a warning and never quietly ignored.
+
+• principle_meaning_over_spelling - two operations that mean the same thing are treated as the same thing, whatever their names or layout.
+
+• principle_explain_every_verdict - every match, mismatch, and failure comes with the visible reason that produced it.
+
+• principle_open_formats_only - everything the tool writes for a person or another program uses a documented open format.
+
+• principle_every_platform_equal - open source software on the user's own machines, Google Cloud Platform, Amazon Web Services, and Microsoft Azure receive equal treatment, and none is required.
+
+• principle_stand_alone - the tool depends on no other tool of its family and shares no code with any of them.
+
+WHO IT IS FOR AND THE PROBLEM IT SOLVES
+
+Machine learning teams often write the same preprocessing step several times, in a training script, in a data pipeline, in a serving service, and in a notebook.
+
+The copies drift apart quietly, and a model trained on one version of a step and served with another version produces wrong answers without raising any error, a failure known as training-serving skew.
+
+Reviewers cannot catch this by eye, because a copy may rename every variable, reorder an addition, or call a different library for the same operation.
+
+The audience is machine learning engineers who write preprocessing, reviewers who approve their changes, and platform engineers who run the automatic checks that guard a shared code base.
+
+The problem is that nobody can answer, before a merge, the plain question "have we already written this step, and does this copy do exactly the same thing?"
+
+operation-fingerprint answers that question in seconds, with a hash for the exact answer and a similarity score for the near answer.
+
+SUCCESS MEASURES
+
+• success_measure_known_pairs_found - on the shipped example collection, every planted pair of equivalent operations is reported as an exact duplicate, and no pair of different operations is.
+
+• success_measure_drift_named - for every planted difference in the example collection, the drift report names the exact parameter that differs.
+
+• success_measure_identical_everywhere - the same example inputs produce byte-identical fingerprint files on open source software, Google Cloud Platform, Amazon Web Services, and Microsoft Azure.
+
+BOLD DEFINING DECISIONS
+
+• Decision: reduce every operation to a canonical description first, and hash that description, rather than hashing the raw text of the code.
+
+◦ Rejected alternative: hash the text, because a renamed variable would then hide a true duplicate.
+
+• Decision: read code and graphs statically and never run them.
+
+◦ Rejected alternative: run both copies on sample data and compare answers, because that is a different job, needs data, and is unsafe on untrusted code.
+
+• Decision: use fixed, visible algorithms for similarity, never learned embeddings.
+
+◦ Rejected alternative: a neural similarity model, because its verdicts could not be explained, which would break principle_explain_every_verdict.
+
+• Decision: keep the table that maps equivalent library calls to one operation as editable data, not as code.
+
+◦ Rejected alternative: build the equivalences into the program, because every new library would then need a new release.
+
+• Decision: write one core in Rust and wrap it thinly for other languages.
+
+◦ Rejected alternative: separate rewrites in each language, which would create the very mismatch problem this tool exists to catch.
+
+CONCEPTUAL OWNER
+
+The conceptual owner of operation-fingerprint is the Owner of the six tools, as named in the constitution of the six primitives, and that person holds the concept and guards its integrity through every later phase.
+
+A wicked problem is a messy problem that cannot be fully understood until solving it begins, and this one is wicked in at least three places.
+
+• The boundary between a harmless rewrite and a real change in meaning will move as real preprocessing code is met.
+
+• The list of libraries whose calls count as equivalent will keep growing as teams adopt new tools.
+
+• The right similarity threshold depends on the team, so the default of eighty-five percent will need tuning.
+
+DEFINITION REFLECTION
+
+This concept was chosen over a neighboring one, a full pipeline comparison engine, because a small tool that answers one question well can run in a pre-commit hook, which is a check that runs just before a change is saved.
+
+The bet is that normalizing before hashing catches most duplicates that matter, while staying simple enough to explain to a newcomer.
+
+The concept would be proved wrong if teams ignore the near-duplicate warnings because too many are false alarms, or if equivalent operations still receive different specification hashes in practice.
+
+The tool deliberately chooses not to build data checking, lineage, model serving, or code execution, because other work addresses those problems.
+
+HOW THIS TOOL STANDS ALONE
+
+operation-fingerprint is fully independent and shares no library with any other tool.
+
+Its fingerprint manifests are open JSON files with a published schema, so any other program may read them, but this tool needs no other tool in order to run, and any idea it has in common with a sibling tool is written separately here.
+
+THE VISION
+
+A reviewer opens a change and sees, beside each preprocessing step, a short note that says either "this is new" or "this does the same thing as the step in that other file", with the single differing setting highlighted whenever the copies disagree.
+
+Teams stop shipping silent copies, because the copy is found in seconds, before it can be merged.
+
+Because the tool is small, open, and the same on every platform, it becomes the ordinary first check that any pipeline performs.
+
+DEFINITION CHANGE LOG
+
+• Version 1, 2026-12-23: this is the first version of the Definition, and it records the concept as first written, with no earlier version to compare.
