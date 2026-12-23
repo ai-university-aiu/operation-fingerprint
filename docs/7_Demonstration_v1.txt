@@ -1,0 +1,146 @@
+7_Demonstration_v1.txt
+Repository: operation-fingerprint - Version 1 - 2026-12-23
+
+DEMONSTRATION
+
+This document is the plan for showing how the finished operation-fingerprint will be shown to the world, and everything in it is planned and nothing is done.
+
+TERMS USED IN THIS DOCUMENT
+
+• A demonstration is a showing of the finished system doing real work, so that a viewer can judge it without reading the code.
+
+• A pre-commit hook is a check that runs automatically just before a change is saved into version control.
+
+• A pipeline is an automatic sequence of build and check jobs on a hosting service.
+
+• A bucket or container is a named place in cloud object storage where files are kept.
+
+KIND OF DEMONSTRATION CHOSEN
+
+The chosen kind is a Minimum Viable Product, meaning the smallest complete thing the tool can do from end to end, shown on four platform types.
+
+The reason is that the one question the tool answers, whether a step has already been written, can be shown with two small files and needs no expertise to judge.
+
+THE SHARED SAMPLE INPUTS
+
+• sample_standardize_training - a Python function that scales a column of numbers by subtracting the mean and dividing by the population standard deviation, using the scikit-learn StandardScaler.
+
+• sample_standardize_serving - a Python function that does the same job with the tf.transform scale_to_z_score call and different variable names.
+
+• sample_standardize_handwritten - hand-written arithmetic with every variable renamed, an extra comment, and the addition operands swapped.
+
+• sample_standardize_sample_deviation - the same scaling but with the sample standard deviation, which uses delta degrees of freedom of one.
+
+• sample_resize_bilinear and sample_resize_nearest - two image resizing steps that differ only in the interpolation setting, which is how pixels are blended when a picture is resized.
+
+• sample_eval_block - a block that builds its operation with the Python eval function.
+
+• sample_waived_duplicate - a deliberate copy carrying a waiver with an owner and an expiry date.
+
+EXPECTED OUTPUT IN WORDS
+
+• The sample_standardize_training, sample_standardize_serving, and sample_standardize_handwritten samples receive one operation_type, z_score_normalize, and one specification_hash, so the scan reports an exact_duplicate cluster of three members.
+
+• The sample_standardize_sample_deviation sample is reported with the verdict parameter_drift, and the report names the delta degrees of freedom setting, zero against one, with the explanation that one is a sample standard deviation and zero is a population standard deviation.
+
+• The sample_resize_bilinear and sample_resize_nearest samples are reported with the verdict parameter_drift, naming the interpolation setting, bilinear against nearest.
+
+• The eval sample produces an unparseable_operation or dynamic_reflection warning with its file and line, and it is never skipped silently.
+
+• The waived duplicate appears in the report marked waived with its owner and expiry date, and it does not fail the gate.
+
+• The gate exits with code one when run with --fail_on_near_duplicate on the unwaived duplicates, and with code zero after they are removed.
+
+SCENARIO ON OPEN SOURCE SOFTWARE
+
+This scenario needs only a laptop and no cloud account.
+
+• Planned step - run the hash command on the sample folder and show the manifest, then run it again and show that the bytes are identical.
+
+• Planned step - run the diff command on the training and serving samples and show the verdict equivalent, then on the sample deviation and show parameter_drift with the named setting.
+
+• Planned step - install the pre-commit hook, try to commit a new copy of the scaling step, and show the commit stopped with a plain message and exit code one.
+
+• Success check - the manifest is byte-identical on a second run, and the hook blocks the copy and allows a distinct step.
+
+SCENARIO ON GOOGLE CLOUD PLATFORM
+
+• Planned setup - the sample files and a baseline manifest live in a Google Cloud Storage bucket, the web service token lives in Google Secret Manager, and the check runs as a Google Cloud Build step.
+
+• Planned step - run scan_repository with a gs:// location and the baseline manifest, and show the same findings as the laptop run.
+
+• Planned step - show the Static Analysis Results Interchange Format (SARIF) file attached to the build result, with each finding at its file and line.
+
+• Success check - the manifest from this run is byte-identical to the laptop manifest for the same input.
+
+SCENARIO ON AMAZON WEB SERVICES
+
+• Planned setup - the files live in an Amazon Simple Storage Service bucket, the token lives in Amazon Web Services (AWS) Secrets Manager, and the check runs as an AWS CodeBuild job.
+
+• Planned step - run scan_repository with an s3:// location and show the same findings.
+
+• Planned step - start the serve command and call the comparisons route from a small Python program through the official Python library, showing the same difference_report.
+
+• Success check - the manifest and the difference_report are byte-identical to the laptop outputs.
+
+SCENARIO ON MICROSOFT AZURE
+
+• Planned setup - the files live in an Azure Data Lake Storage container, the token lives in Azure Key Vault, and the check runs as an Azure Pipelines job.
+
+• Planned step - run scan_repository with an abfss:// location and show the same findings.
+
+• Planned step - show the output in the DOT graph description language rendered as a picture, with one node per operation and an edge labeled with the score for each duplicate relation.
+
+• Success check - the manifest is byte-identical to the laptop manifest.
+
+SCENARIO ACROSS LANGUAGES
+
+• Planned step - run the same comparison from a shell script that reads the JavaScript Object Notation (JSON) output, from the Python library, and from a JavaScript or TypeScript library.
+
+• Success check - all three return the same verdict and the same named setting, which shows that the libraries add no logic of their own.
+
+• The Java, Go, and C Sharp libraries are shown only if they have passed the whole conformance suite by then.
+
+SUCCESS CHECKS AGAINST THE DEFINITION
+
+• success_measure_known_pairs_found - the three agreeing standardize samples form one exact cluster, and no unrelated pair is flagged as exact.
+
+• success_measure_drift_named - the delta degrees of freedom and interpolation settings are each named.
+
+• success_measure_identical_everywhere - the manifests from the four platform scenarios are compared byte by byte and found identical.
+
+• The performance target of one thousand files in thirty seconds is shown with a generated repository of that size on a stated machine, and the measured figure is reported as measured, whatever it is.
+
+HOW A SKEPTIC CAN REPRODUCE IT
+
+• Every sample, every command, and every expected output is kept in the repository, so a skeptic can run the same commands.
+
+• The demonstration uses fixed seeds and no timestamps, so a rerun gives the same bytes.
+
+• The run records the tool version, the alias table version, and the machine used.
+
+THE STORY TOLD TO THE WORLD
+
+The story is a single plain question that every machine learning team has asked at a review, "have we already written this step, and does this copy do exactly the same thing?"
+
+The tool answers it in seconds with a hash for the exact answer and a score for the near answer, and it names the one setting that differs.
+
+The tool is small, open, and the same on every platform, and it needs no cloud account, so any team can adopt it today.
+
+The story is told in the paper that announces the tool, which is published as a preprint and on the organization's site, and in the README.md of the repository.
+
+LIMITS OF THE DEMONSTRATION
+
+• It shows static analysis of small samples, and it does not prove that every equivalent pair in the real world will be found.
+
+• It does not show data checking, lineage tracking, or the running of code, because these are non-goals.
+
+• A near-duplicate score is evidence for a human reviewer and never a final judgment.
+
+• A platform appears in the demonstration only if its tests have passed, and any scenario that cannot be run on a platform is reported as not run.
+
+REFLECTION
+
+The samples were chosen because each shows one idea in a few lines, and because the drift cases are the ones that really cause silent errors in practice.
+
+A viewer should conclude that the tool finds copies and names differences, and should not conclude that it proves two pipelines produce identical answers on all data.
