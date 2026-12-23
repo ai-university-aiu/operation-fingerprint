@@ -1,0 +1,104 @@
+6_Completion_v2.txt
+Repository: operation-fingerprint - Version 2 - 2026-12-23
+
+COMPLETION
+
+This document reports the honest status of operation-fingerprint at version 0.1.0, and it reports only what was run.
+
+TERMS USED IN THIS DOCUMENT
+
+• A regression run is a repeat run of the tests to see whether anything that used to work has stopped working.
+
+• A compatibility matrix is a table that states, for each platform and each feature, whether the feature has been tested there.
+
+• NOT BUILT means that the item was planned and is absent from this version.
+
+WHAT EXISTS TODAY
+
+• A Rust crate named operation_fingerprint with a library and a command line program.
+
+• The commands hash, diff, scan_repository, validate_manifest and list_aliases.
+
+• Input from Python files, structured query language (SQL) files, ONNX graph files and TensorFlow graph files, with the last two read by a hand-written protocol buffer reader and not by any ONNX or TensorFlow software.
+
+• A starter alias table of 24 entries in alias_tables, covering eight operation types, and 11 published schemas in schemas.
+
+• Output formats json and text for every command, and dot and sarif for scans.
+
+• Waivers from source comments and from a waiver file, with expiry rules and an injected clock.
+
+• A conformance suite of 26 cases in conformance, with a test that replays it byte for byte.
+
+HOW IT WAS TESTED
+
+• The command cargo test ran 28 tests and all 28 passed, made of 13 Chicago style tests, 6 London style tests, 5 property tests, 3 input and schema tests, and 1 conformance replay of 26 cases.
+
+• The command cargo build --release finished without errors.
+
+• The English Readable Code checker reported 0 violations over every Rust file in src and tests.
+
+• This was one full run of the whole suite on one machine, and it is not a ten percent mini-regression.
+
+• The release program was run by hand on the files in conformance/inputs and its output is shown in the Demonstration document.
+
+WHAT IS NOT BUILT
+
+• The serve command and its REST service, which return exit code 2 and a not built message.
+
+• Cloud storage adapters for gs, s3 and abfss addresses, which return exit code 3 and a message.
+
+• The secret_store adapter.
+
+• The thin libraries for other languages.
+
+• Observability tracing and metrics beyond one JSON log line and one summary line.
+
+• The run-time limit option.
+
+• Tests on four platforms.
+
+• A software bill of materials and release signatures.
+
+KNOWN LIMITS
+
+• Only Python files with valid syntax are read, and one syntax error loses the whole file. Python 2 text is refused.
+
+• Only single-statistic patterns are recognized without an alias table entry, namely z-score and min-max scaling.
+
+• A function is summarized by its primary recognized call, so extra code beside it is ignored.
+
+• The method form of standard deviation with no ddof argument is recorded as unspecified.
+
+• The ONNX and TensorFlow readers were tested only on small files made by a test-side encoder and not on real exported models.
+
+• The summary line on standard error reports files_scanned as 0 for the hash command, because that counter is not wired in for it.
+
+• Seven Clippy style warnings remain.
+
+• The scan time of 0.27 seconds for 1000 files is one measurement.
+
+• The default similarity method is minhash, and the method both is available.
+
+COMPATIBILITY MATRIX
+
+• Linux on the build machine: built and tested as described above.
+
+• Other Linux distributions: untested.
+
+• macOS: untested.
+
+• Windows: untested.
+
+• Open source storage: local disk only, tested.
+
+• Google Cloud, Amazon Web Services, and Microsoft Azure: untested, and cloud addresses are NOT BUILT.
+
+NEXT WORK
+
+• Wire the counters of the summary line.
+
+• Test the graph readers on real exported models.
+
+• Build the cloud adapters and the serve command.
+
+• Run the suite on macOS and Windows.

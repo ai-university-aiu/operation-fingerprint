@@ -1,0 +1,256 @@
+{
+  "$defs": {
+    "fingerprint_record": {
+      "additionalProperties": false,
+      "properties": {
+        "fingerprint_identifier": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "operation_description": {
+          "$ref": "#/$defs/operation_description"
+        },
+        "similarity_vector": {
+          "additionalProperties": false,
+          "properties": {
+            "minhash_signature": {
+              "items": {
+                "maximum": 4294967295,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 128,
+              "minItems": 128,
+              "type": "array"
+            },
+            "simhash_value": {
+              "pattern": "^[0-9a-f]{16}$",
+              "type": "string"
+            },
+            "similarity_version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "similarity_version",
+            "minhash_signature",
+            "simhash_value"
+          ],
+          "type": "object"
+        },
+        "source_location": {
+          "$ref": "#/$defs/source_location"
+        },
+        "specification_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "syntax_tree_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "waivers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/warning_record"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "fingerprint_identifier",
+        "operation_description",
+        "specification_hash",
+        "syntax_tree_hash",
+        "similarity_vector",
+        "source_location",
+        "waivers",
+        "warnings"
+      ],
+      "type": "object"
+    },
+    "operation_description": {
+      "additionalProperties": false,
+      "properties": {
+        "input_schema": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "data_type": {
+                "type": "string"
+              },
+              "input_role": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "input_role",
+              "data_type"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "modality": {
+          "enum": [
+            "tabular",
+            "text",
+            "audio",
+            "image",
+            "video",
+            "multimodal",
+            "unknown"
+          ]
+        },
+        "operation_type": {
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "recognition_source": {
+          "enum": [
+            "alias_table",
+            "pattern_recognizer",
+            "unclassified"
+          ]
+        },
+        "state_mode": {
+          "enum": [
+            "stateless",
+            "frozen_statistics",
+            "dynamic_statistics"
+          ]
+        }
+      },
+      "required": [
+        "operation_type",
+        "modality",
+        "input_schema",
+        "parameters",
+        "state_mode",
+        "recognition_source"
+      ],
+      "type": "object"
+    },
+    "source_location": {
+      "additionalProperties": false,
+      "properties": {
+        "end_line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "language": {
+          "enum": [
+            "python",
+            "structured_query_language",
+            "tensorflow_graph",
+            "onnx_graph",
+            "unknown"
+          ]
+        },
+        "location": {
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "location",
+        "start_line",
+        "end_line",
+        "language"
+      ],
+      "type": "object"
+    },
+    "warning_record": {
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "note"
+          ]
+        },
+        "source_location": {
+          "$ref": "#/$defs/source_location"
+        },
+        "warning_code": {
+          "enum": [
+            "unparseable_operation",
+            "dynamic_reflection",
+            "unknown_library_call",
+            "unsupported_language",
+            "file_too_large",
+            "encoding_error",
+            "alias_conflict",
+            "invalid_waiver",
+            "expired_waiver"
+          ]
+        }
+      },
+      "required": [
+        "warning_code",
+        "severity",
+        "message"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/ai-university-aiu/operation-fingerprint/schemas/fingerprint_manifest.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "alias_table_version": {
+      "type": "string"
+    },
+    "fingerprints": {
+      "items": {
+        "$ref": "#/$defs/fingerprint_record"
+      },
+      "type": "array"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "similarity_version": {
+      "type": "string"
+    },
+    "tool_version": {
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/warning_record"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "tool_version",
+    "alias_table_version",
+    "similarity_version",
+    "fingerprints",
+    "warnings"
+  ],
+  "title": "fingerprint_manifest",
+  "type": "object"
+}

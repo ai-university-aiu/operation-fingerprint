@@ -1,0 +1,69 @@
+{
+  "$id": "https://github.com/ai-university-aiu/operation-fingerprint/schemas/configuration_file.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "alias_table_locations": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "current_date": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+    },
+    "fail_on_exact_duplicate": {
+      "type": "boolean"
+    },
+    "fail_on_near_duplicate": {
+      "type": "boolean"
+    },
+    "fail_on_unparseable": {
+      "type": "boolean"
+    },
+    "ignore_patterns": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "maximum_file_bytes": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "maximum_node_count": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "maximum_tree_depth": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "maximum_waiver_days": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "similarity_method": {
+      "enum": [
+        "minhash",
+        "simhash",
+        "both"
+      ]
+    },
+    "threshold": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "use_starter_alias_table": {
+      "type": "boolean"
+    },
+    "waiver_file_location": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "title": "configuration_file",
+  "type": "object"
+}

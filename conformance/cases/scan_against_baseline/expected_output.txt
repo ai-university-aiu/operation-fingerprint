@@ -1,0 +1,2 @@
+scan of conformance/inputs: 1 files, 1 operations, verdict pass
+[error] exact_duplicate score 1: conformance/inputs/sample_standardize_serving.py:4-7, conformance/inputs/sample_standardize_training.py:5-8

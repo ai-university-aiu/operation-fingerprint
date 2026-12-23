@@ -1,0 +1,55 @@
+{
+  "alias_table_version": "1",
+  "fingerprints": [
+    {
+      "fingerprint_identifier": "sha256:a1a4376ec043d0927e3d76dbc1d7d3eab7d2578b7d3e414de95bcaeda2ae5a1c",
+      "operation_description": {
+        "input_schema": [
+          {
+            "data_type": "unknown",
+            "input_role": "value"
+          }
+        ],
+        "modality": "image",
+        "operation_type": "resize_image",
+        "parameters": {
+          "antialias": "false",
+          "interpolation": "nearest"
+        },
+        "recognition_source": "alias_table",
+        "state_mode": "stateless"
+      },
+      "similarity_vector": {
+        "minhash_signature": [737132601, 1846172085, 191809432, 2737538030, 463511965, 1073160335, 1439531701, 6384356, 362541095, 1706686114, 308598237, 505617507, 1127960513, 1291273168, 1278497577, 1167434589, 10852320, 200785482, 158818765, 257176896, 1006782091, 3003089355, 1353549290, 511618399, 601024777, 41388145, 194929005, 1946652297, 1936969365, 902157113, 311005447, 1601711551, 435326525, 174588507, 987059823, 1097955722, 529892295, 563905734, 387285272, 1653817500, 230582380, 1234056569, 640588657, 1677252360, 3272600901, 1566700868, 359082430, 1294550513, 18668044, 1478592913, 912930403, 198576491, 1280568674, 1192073660, 188875394, 34449049, 17730384, 936232842, 279559095, 94154389, 366297615, 173080543, 1923102445, 1757087525, 550413948, 60662884, 1866616294, 104850539, 445988055, 668032167, 1652925865, 908885, 996278541, 576028634, 1425808994, 448168466, 224796007, 219153378, 199270338, 391383433, 135111649, 935896324, 576903737, 346660339, 181481429, 10223532, 1042897123, 178399589, 26097053, 897389255, 2118842305, 1721152641, 14446047, 2014506583, 1683300841, 342654038, 821734097, 2335807836, 1318383148, 1801372491, 402420331, 634918182, 747737609, 1745204674, 394304141, 175386400, 641168665, 1935489108, 608720722, 107336124, 766203179, 2704907970, 443105142, 2317066760, 457053573, 1448032360, 169256166, 719207769, 2275826110, 2618823324, 396765819, 1796253078, 967962061, 2354730009, 219306123, 183557385, 881834744, 429716544],
+        "simhash_value": "2022a9a64152c004",
+        "similarity_version": "1"
+      },
+      "source_location": {
+        "end_line": 2,
+        "language": "tensorflow_graph",
+        "location": "conformance/inputs/sample_resize_nearest.pb",
+        "start_line": 2
+      },
+      "specification_hash": "sha256:d25e9ac9e622726f95e628cb9484d9faf90ca6d72c6a494d06120efe014661f6",
+      "syntax_tree_hash": "sha256:b771edea23893f5b403066f1be393a7c01d834a5826ecb94b174fa5ad4a0a07f",
+      "waivers": [],
+      "warnings": []
+    }
+  ],
+  "schema_version": "1",
+  "similarity_version": "1",
+  "tool_version": "0.1.0",
+  "warnings": [
+    {
+      "message": "the graph operation tensorflow_graph.GatherV2 is not in the alias table, and 1 node(s) of it were not fingerprinted",
+      "severity": "note",
+      "source_location": {
+        "end_line": 1,
+        "language": "tensorflow_graph",
+        "location": "conformance/inputs/sample_resize_nearest.pb",
+        "start_line": 1
+      },
+      "warning_code": "unknown_library_call"
+    }
+  ]
+}

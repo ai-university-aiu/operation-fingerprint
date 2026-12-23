@@ -1,0 +1,16 @@
+scan of conformance/inputs: 15 files, 13 operations, verdict pass
+[error] exact_duplicate score 1: conformance/inputs/sample_resize_bilinear.pb:1-1, conformance/inputs/sample_resize_linear.onnx:1-1
+[error] exact_duplicate score 1: conformance/inputs/sample_resize_nearest.onnx:2-2, conformance/inputs/sample_resize_nearest.pb:2-2
+[error] exact_duplicate score 1: conformance/inputs/sample_standardize_handwritten.py:4-8, conformance/inputs/sample_standardize_serving.py:4-7, conformance/inputs/sample_standardize_training.py:5-8, conformance/inputs/sample_standardize_window.sql:4-4
+[error] exact_duplicate (waived) score 1: conformance/inputs/sample_standardize_handwritten.py:4-8, conformance/inputs/sample_standardize_serving.py:4-7, conformance/inputs/sample_standardize_training.py:5-8, conformance/inputs/sample_standardize_window.sql:4-4, conformance/inputs/sample_waived_duplicate.py:5-7
+[error] exact_duplicate score 1: conformance/inputs/sample_standardize_sample_deviation.py:4-5, conformance/inputs/sample_standardize_window_sample.sql:2-2
+[warning] near_duplicate score 0.8672: conformance/inputs/sample_resize_bilinear.py:4-5, conformance/inputs/sample_resize_nearest.py:4-5
+[warning] near_duplicate score 1: conformance/inputs/sample_standardize_handwritten.py:4-8, conformance/inputs/sample_standardize_sample_deviation.py:4-5
+[warning] near_duplicate (waived) score 1: conformance/inputs/sample_standardize_sample_deviation.py:4-5, conformance/inputs/sample_waived_duplicate.py:5-7
+[warning] near_duplicate score 1: conformance/inputs/sample_standardize_window.sql:4-4, conformance/inputs/sample_standardize_window_sample.sql:2-2
+[warning] unparseable_operation score 0: conformance/inputs/sample_broken_template.sql:1-1
+[warning] unparseable_operation score 0: conformance/inputs/sample_eval_block.py:2-2
+warning dynamic_reflection dynamic reflection through eval
+warning unknown_library_call the graph operation onnx.Gather is not in the alias table, and 1 node(s) of it were not fingerprinted
+warning unknown_library_call the graph operation tensorflow_graph.GatherV2 is not in the alias table, and 1 node(s) of it were not fingerprinted
+warning unparseable_operation the SQL text could not be parsed by any supported dialect

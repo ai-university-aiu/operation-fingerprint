@@ -1,0 +1,196 @@
+{
+  "$defs": {
+    "source_location": {
+      "additionalProperties": false,
+      "properties": {
+        "end_line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "language": {
+          "enum": [
+            "python",
+            "structured_query_language",
+            "tensorflow_graph",
+            "onnx_graph",
+            "unknown"
+          ]
+        },
+        "location": {
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "location",
+        "start_line",
+        "end_line",
+        "language"
+      ],
+      "type": "object"
+    },
+    "warning_record": {
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "note"
+          ]
+        },
+        "source_location": {
+          "$ref": "#/$defs/source_location"
+        },
+        "warning_code": {
+          "enum": [
+            "unparseable_operation",
+            "dynamic_reflection",
+            "unknown_library_call",
+            "unsupported_language",
+            "file_too_large",
+            "encoding_error",
+            "alias_conflict",
+            "invalid_waiver",
+            "expired_waiver"
+          ]
+        }
+      },
+      "required": [
+        "warning_code",
+        "severity",
+        "message"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/ai-university-aiu/operation-fingerprint/schemas/scan_report.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "files_scanned": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "findings": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "finding_identifier": {
+            "type": "string"
+          },
+          "finding_kind": {
+            "enum": [
+              "exact_duplicate",
+              "near_duplicate",
+              "structural_twin",
+              "unparseable_operation",
+              "expired_waiver"
+            ]
+          },
+          "members": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "fingerprint_identifier": {
+                  "pattern": "^sha256:[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "source_location": {
+                  "$ref": "#/$defs/source_location"
+                }
+              },
+              "required": [
+                "source_location"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "note"
+            ]
+          },
+          "similarity_score": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "waived": {
+            "type": "boolean"
+          },
+          "waiver_reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_identifier",
+          "finding_kind",
+          "severity",
+          "members",
+          "similarity_score",
+          "waived"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "operations_found": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "root_location": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "similarity_method": {
+      "enum": [
+        "minhash",
+        "simhash",
+        "both"
+      ]
+    },
+    "threshold": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/warning_record"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "root_location",
+    "threshold",
+    "similarity_method",
+    "files_scanned",
+    "operations_found",
+    "verdict",
+    "findings",
+    "warnings"
+  ],
+  "title": "scan_report",
+  "type": "object"
+}

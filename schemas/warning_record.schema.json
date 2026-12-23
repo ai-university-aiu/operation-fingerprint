@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "source_location": {
+      "additionalProperties": false,
+      "properties": {
+        "end_line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "language": {
+          "enum": [
+            "python",
+            "structured_query_language",
+            "tensorflow_graph",
+            "onnx_graph",
+            "unknown"
+          ]
+        },
+        "location": {
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "location",
+        "start_line",
+        "end_line",
+        "language"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/ai-university-aiu/operation-fingerprint/schemas/warning_record.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "message": {
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "error",
+        "warning",
+        "note"
+      ]
+    },
+    "source_location": {
+      "$ref": "#/$defs/source_location"
+    },
+    "warning_code": {
+      "enum": [
+        "unparseable_operation",
+        "dynamic_reflection",
+        "unknown_library_call",
+        "unsupported_language",
+        "file_too_large",
+        "encoding_error",
+        "alias_conflict",
+        "invalid_waiver",
+        "expired_waiver"
+      ]
+    }
+  },
+  "required": [
+    "warning_code",
+    "severity",
+    "message"
+  ],
+  "title": "warning_record",
+  "type": "object"
+}

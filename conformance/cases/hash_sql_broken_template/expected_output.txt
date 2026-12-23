@@ -1,0 +1,20 @@
+{
+  "alias_table_version": "1",
+  "fingerprints": [],
+  "schema_version": "1",
+  "similarity_version": "1",
+  "tool_version": "0.1.0",
+  "warnings": [
+    {
+      "message": "the SQL text could not be parsed by any supported dialect",
+      "severity": "warning",
+      "source_location": {
+        "end_line": 1,
+        "language": "structured_query_language",
+        "location": "conformance/inputs/sample_broken_template.sql",
+        "start_line": 1
+      },
+      "warning_code": "unparseable_operation"
+    }
+  ]
+}

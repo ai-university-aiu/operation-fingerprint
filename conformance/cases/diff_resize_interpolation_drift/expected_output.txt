@@ -1,0 +1,16 @@
+{
+  "field_differences": [],
+  "left_location": "conformance/inputs/sample_resize_bilinear.py",
+  "parameter_differences": [
+    {
+      "drift_explanation": "interpolation bilinear means each new pixel blends the four nearest old pixels, while nearest means each new pixel copies the single nearest old pixel",
+      "left_value": "bilinear",
+      "parameter_name": "interpolation",
+      "right_value": "nearest"
+    }
+  ],
+  "right_location": "conformance/inputs/sample_resize_nearest.py",
+  "schema_version": "1",
+  "similarity_score": 0.8571,
+  "verdict": "parameter_drift"
+}

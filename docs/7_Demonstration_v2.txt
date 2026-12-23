@@ -1,0 +1,90 @@
+7_Demonstration_v2.txt
+Repository: operation-fingerprint - Version 2 - 2026-12-23
+
+DEMONSTRATION
+
+This document shows operation-fingerprint doing real work, using real commands and the output they produced, with long output shortened.
+
+The commands are run from the root of the repository after cargo build --release.
+
+TERMS USED IN THIS DOCUMENT
+
+• A fingerprint is a pair of hashes plus a similarity sketch that describes what an operation does and not how it is written.
+
+• A verdict is the one-word answer of the diff command.
+
+• Standard error is the stream where the program writes its log lines.
+
+BUILD
+
+The command cargo build --release makes the program at target/release/operation_fingerprint, and the command cargo test runs the 28 tests.
+
+FINGERPRINT ONE OPERATION
+
+The command is: operation_fingerprint hash conformance/inputs/sample_standardize_training.py --output_format text
+
+The output is:
+
+operation_fingerprint manifest: 1 operations, 0 warnings
+
+sha256:45e46117090f  z_score_normalize  conformance/inputs/sample_standardize_training.py:5-8  alias_table
+
+The same hash appears for the hand-written arithmetic in sample_standardize_handwritten.py and for the SQL window query in sample_standardize_window.sql, which shows that three different ways to write the operation give one fingerprint.
+
+REFUSE WHAT CANNOT BE READ
+
+The command is: operation_fingerprint hash conformance/inputs/sample_eval_block.py --output_format text
+
+The output is:
+
+operation_fingerprint manifest: 0 operations, 1 warnings
+
+warning dynamic_reflection dynamic reflection through eval
+
+The program does not guess at code that runs text as code, and it says so, and the exit code is 0 unless the option fail_on_unparseable is given, which makes it 1.
+
+NAME THE DRIFT
+
+The command is: operation_fingerprint diff conformance/inputs/sample_resize_bilinear.py conformance/inputs/sample_resize_nearest.py --output_format text --show_parameters
+
+The output is:
+
+verdict: parameter_drift
+
+similarity_score: 0.8571
+
+parameter interpolation: bilinear against nearest - interpolation bilinear means each new pixel blends the four nearest old pixels, while nearest means each new pixel copies the single nearest old pixel
+
+The population against sample standard deviation case gives the parameter delta_degrees_of_freedom with the values 0 and 1.
+
+SCAN A REPOSITORY
+
+The command is: operation_fingerprint scan_repository conformance/inputs --output_format text --current_date 2026-12-23
+
+The first line is:
+
+scan of conformance/inputs: 15 files, 13 operations, verdict pass
+
+Below it come the findings, for example an exact_duplicate across a Python file and an SQL file, a near_duplicate with score 0.8672 for the two resize files, a waived exact_duplicate that stays visible and is marked waived, and an unparseable_operation for the eval file.
+
+With the option fail_on_near_duplicate the same scan ends with exit code 1.
+
+With the option current_date 2028-01-01 the waiver has expired, so it stops waiving and an expired_waiver finding appears.
+
+HONEST REFUSALS
+
+The command operation_fingerprint serve prints "operation_fingerprint: error: the serve command is not built in version 0.1.0" and exits with 2.
+
+The command operation_fingerprint hash gs://b/a.py prints a message that no cloud adapter is built and exits with 3.
+
+THE LOG LINE
+
+Every run ends with one JSON line on standard error, for example: {"level":"information","message":"files_scanned=0 operations_fingerprinted=1 warnings_emitted=0 findings_reported=0 run_duration_milliseconds=0 exit_code=0","module":"observability","time":1798060945}
+
+The option log_level error silences it.
+
+REPEATABILITY
+
+The 26 cases in conformance/cases each hold arguments.txt, expected_output.txt and expected_exit_code.txt, and the test conformance_suite replays each twice and compares the bytes.
+
+The script conformance/tools/make_cases.sh records them from the release program, and its output must be read by a person before it is committed.

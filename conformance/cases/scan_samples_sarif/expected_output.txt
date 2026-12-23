@@ -1,0 +1,446 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_resize_bilinear.pb"
+                },
+                "region": {
+                  "endLine": 1,
+                  "startLine": 1
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_resize_linear.onnx"
+                },
+                "region": {
+                  "endLine": 1,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "exact_duplicate involving 2 operation(s), similarity score 1"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_5c4c472ce8aed497"
+          },
+          "ruleId": "exact_duplicate"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_resize_nearest.onnx"
+                },
+                "region": {
+                  "endLine": 2,
+                  "startLine": 2
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_resize_nearest.pb"
+                },
+                "region": {
+                  "endLine": 2,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "exact_duplicate involving 2 operation(s), similarity score 1"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_2654463767ad24f9"
+          },
+          "ruleId": "exact_duplicate"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_handwritten.py"
+                },
+                "region": {
+                  "endLine": 8,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_serving.py"
+                },
+                "region": {
+                  "endLine": 7,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_training.py"
+                },
+                "region": {
+                  "endLine": 8,
+                  "startLine": 5
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_window.sql"
+                },
+                "region": {
+                  "endLine": 4,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "exact_duplicate involving 4 operation(s), similarity score 1"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_cf5e85c9cb574610"
+          },
+          "ruleId": "exact_duplicate"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_handwritten.py"
+                },
+                "region": {
+                  "endLine": 8,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_serving.py"
+                },
+                "region": {
+                  "endLine": 7,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_training.py"
+                },
+                "region": {
+                  "endLine": 8,
+                  "startLine": 5
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_window.sql"
+                },
+                "region": {
+                  "endLine": 4,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_waived_duplicate.py"
+                },
+                "region": {
+                  "endLine": 7,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "exact_duplicate involving 5 operation(s), similarity score 1"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_f7c0e0354f6bdd9c"
+          },
+          "ruleId": "exact_duplicate",
+          "suppressions": [
+            {
+              "justification": "waived by comment:conformance/inputs/sample_waived_duplicate.py:4",
+              "kind": "external"
+            }
+          ]
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_sample_deviation.py"
+                },
+                "region": {
+                  "endLine": 5,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_window_sample.sql"
+                },
+                "region": {
+                  "endLine": 2,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "exact_duplicate involving 2 operation(s), similarity score 1"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_f1fc29c6bb334d57"
+          },
+          "ruleId": "exact_duplicate"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_resize_bilinear.py"
+                },
+                "region": {
+                  "endLine": 5,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_resize_nearest.py"
+                },
+                "region": {
+                  "endLine": 5,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "near_duplicate involving 2 operation(s), similarity score 0.8672"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_27037826740ea4d7"
+          },
+          "ruleId": "near_duplicate"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_handwritten.py"
+                },
+                "region": {
+                  "endLine": 8,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_sample_deviation.py"
+                },
+                "region": {
+                  "endLine": 5,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "near_duplicate involving 2 operation(s), similarity score 1"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_0c012f042608959c"
+          },
+          "ruleId": "near_duplicate"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_sample_deviation.py"
+                },
+                "region": {
+                  "endLine": 5,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_waived_duplicate.py"
+                },
+                "region": {
+                  "endLine": 7,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "near_duplicate involving 2 operation(s), similarity score 1"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_1ef53f71ba95d9d1"
+          },
+          "ruleId": "near_duplicate",
+          "suppressions": [
+            {
+              "justification": "waived by comment:conformance/inputs/sample_waived_duplicate.py:4",
+              "kind": "external"
+            }
+          ]
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_window.sql"
+                },
+                "region": {
+                  "endLine": 4,
+                  "startLine": 4
+                }
+              }
+            },
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_standardize_window_sample.sql"
+                },
+                "region": {
+                  "endLine": 2,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "near_duplicate involving 2 operation(s), similarity score 1"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_92e2ed65264b5bac"
+          },
+          "ruleId": "near_duplicate"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_broken_template.sql"
+                },
+                "region": {
+                  "endLine": 1,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "unparseable_operation involving 1 operation(s), similarity score 0"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_a77f7eeac9d3331f"
+          },
+          "ruleId": "unparseable_operation"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "conformance/inputs/sample_eval_block.py"
+                },
+                "region": {
+                  "endLine": 2,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "unparseable_operation involving 1 operation(s), similarity score 0"
+          },
+          "partialFingerprints": {
+            "findingIdentifier": "finding_86a3ca0cf065453d"
+          },
+          "ruleId": "unparseable_operation"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "name": "operation_fingerprint",
+          "rules": [
+            {
+              "id": "exact_duplicate"
+            },
+            {
+              "id": "near_duplicate"
+            },
+            {
+              "id": "unparseable_operation"
+            }
+          ],
+          "version": "0.1.0"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

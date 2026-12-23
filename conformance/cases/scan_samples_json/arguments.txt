@@ -1,0 +1,6 @@
+scan_repository
+conformance/inputs
+--log_level
+error
+--current_date
+2026-12-23

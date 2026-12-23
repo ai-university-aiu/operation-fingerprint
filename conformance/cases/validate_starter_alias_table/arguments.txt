@@ -1,0 +1,6 @@
+validate_manifest
+alias_tables/starter_alias_table.json
+--log_level
+error
+--current_date
+2026-12-23
