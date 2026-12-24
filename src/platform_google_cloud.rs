@@ -19,8 +19,10 @@ pub fn platform_google_cloud_open_store_from_builder(builder: GoogleCloudStorage
 pub fn platform_google_cloud_apply_emulator(builder: GoogleCloudStorageBuilder, host: &str) -> GoogleCloudStorageBuilder {
     // Add the plain web scheme when the host has none - Purpose: The convention allows a bare host and port such as 127.0.0.1:4443
     let base = if host.contains("://") { host.to_string() } else { format!("http://{host}") };
-    // Point at the host and send no credentials - Purpose: A local look-alike needs none, and none must be searched for or sent
-    builder.with_base_url(&base).with_skip_signature(true)
+    // Build a fixed placeholder credential - Purpose: The store client's write path always asks for a credential even when signing is skipped, and would otherwise search for a real one on the network; this text is not a secret and names no account
+    let placeholder: object_store::gcp::GcpCredentialProvider = Arc::new(object_store::StaticCredentialProvider::new(object_store::gcp::GcpCredential { bearer: "local-emulator-placeholder".to_string() }));
+    // Point at the host and use the placeholder - Purpose: A local look-alike needs no real credential, and none must be searched for or sent
+    builder.with_base_url(&base).with_skip_signature(true).with_credentials(placeholder)
 }
 
 // Define a function called platform_google_cloud_open_store with a bucket - Purpose: Open a store with the standard credential search

@@ -1,0 +1,146 @@
+7_Demonstration_v6.txt
+Repository: operation-fingerprint - Version 7 - 2026-12-23
+
+DEMONSTRATION
+
+This document shows operation-fingerprint doing real work, using real commands and the output they produced, with long output shortened.
+
+The commands are run from the root of the repository after cargo build --release.
+
+TERMS USED IN THIS DOCUMENT
+
+• A fingerprint is a pair of hashes plus a similarity sketch that describes what an operation does and not how it is written.
+
+• A verdict is the one-word answer of the diff command.
+
+• Standard error is the stream where the program writes its log lines.
+
+BUILD
+
+The command cargo build --release makes the program at target/release/operation_fingerprint, and the command cargo test runs the 34 tests of the default build.
+
+The command cargo build --release --all-features builds the program with the three cloud adapters, and the command cargo test --all-features runs the 54 tests that include the 16 simulated cloud tests and the 4 emulator tests, which only print a SKIPPED note unless EMULATOR_TESTS is set to 1.
+
+FINGERPRINT ONE OPERATION
+
+The command is: operation_fingerprint hash conformance/inputs/sample_standardize_training.py --output_format text
+
+The output is:
+
+operation_fingerprint manifest: 1 operations, 0 warnings
+
+sha256:45e46117090f  z_score_normalize  conformance/inputs/sample_standardize_training.py:5-8  alias_table
+
+The same hash appears for the hand-written arithmetic in sample_standardize_handwritten.py and for the SQL window query in sample_standardize_window.sql, which shows that three different ways to write the operation give one fingerprint.
+
+REFUSE WHAT CANNOT BE READ
+
+The command is: operation_fingerprint hash conformance/inputs/sample_eval_block.py --output_format text
+
+The output is:
+
+operation_fingerprint manifest: 0 operations, 1 warnings
+
+warning dynamic_reflection dynamic reflection through eval
+
+The program does not guess at code that runs text as code, and it says so, and the exit code is 0 unless the option fail_on_unparseable is given, which makes it 1.
+
+NAME THE DRIFT
+
+The command is: operation_fingerprint diff conformance/inputs/sample_resize_bilinear.py conformance/inputs/sample_resize_nearest.py --output_format text --show_parameters
+
+The output is:
+
+verdict: parameter_drift
+
+similarity_score: 0.8571
+
+parameter interpolation: bilinear against nearest - interpolation bilinear means each new pixel blends the four nearest old pixels, while nearest means each new pixel copies the single nearest old pixel
+
+The population against sample standard deviation case gives the parameter delta_degrees_of_freedom with the values 0 and 1.
+
+SCAN A REPOSITORY
+
+The command is: operation_fingerprint scan_repository conformance/inputs --output_format text --current_date 2026-12-23
+
+The first line is:
+
+scan of conformance/inputs: 15 files, 13 operations, verdict pass
+
+Below it come the findings, for example an exact_duplicate across a Python file and an SQL file, a near_duplicate with score 0.8571 that groups the resize files, a waived exact_duplicate that stays visible and is marked waived, and an unparseable_operation for the eval file.
+
+With the option fail_on_near_duplicate the same scan ends with exit code 1.
+
+With the option current_date 2028-01-01 the waiver has expired, so it stops waiving and an expired_waiver finding appears.
+
+HONEST REFUSALS
+
+The command operation_fingerprint serve prints "operation_fingerprint: error: the serve command is not built in version 0.1.0" and exits with 2.
+
+In the default build, the command operation_fingerprint hash gs://bucket/a.py --log_level error prints "operation_fingerprint: error: the location gs://bucket/a.py needs a cloud adapter, and no cloud adapter is built into this program; rebuild with the feature google_cloud, amazon_web_services or microsoft_azure" and exits with 3.
+
+CLOUD ADDRESSES WITH THE ADAPTERS BUILT
+
+No command in this document was run against a real cloud, because no cloud account was used, so only the refusals that happen before any network use were run.
+
+With the program built by cargo build --release --all-features, the command operation_fingerprint hash gs://bucket/../a.py --log_level error prints "operation_fingerprint: error: the location gs://bucket/../a.py has an empty or dotted path segment, which is refused" and exits with 3.
+
+With the same program, the command operation_fingerprint hash abfss://box@evil.example.com/a.py --log_level error prints "operation_fingerprint: error: the location abfss://box@evil.example.com/a.py must name its account as account.dfs.core.windows.net" and exits with 3.
+
+With the same program, the command operation_fingerprint hash conformance/inputs/sample_standardize_training.py --log_level error --current_date 2026-12-23 printed output identical to the recorded expected output of the conformance case hash_standardize_training.
+
+AGAINST A LOCAL EMULATOR
+
+An emulator is a program that imitates a cloud storage service on the local computer, and the three used here are free and open source.
+
+They were already running on 127.0.0.1, which is this computer only, and no real cloud was contacted.
+
+The command EMULATOR_TESTS=1 cargo test --all-features runs the 54 tests, and the 4 emulator tests then do real work, and all 54 passed, with log lines such as ok: sorted listing and ok: scan and hash equal the local result.
+
+The release program built with all features was started with an empty environment plus only the standard Amazon variables AWS_ENDPOINT=http://127.0.0.1:5001, AWS_ALLOW_HTTP=true, AWS_REGION=us-east-1, AWS_ACCESS_KEY_ID=dummy and AWS_SECRET_ACCESS_KEY=dummy.
+
+With a bucket created in the Amazon look-alike moto and the file conformance/inputs/sample_standardize_training.py stored in it, the command operation_fingerprint hash s3://operation-fingerprint-demo/inputs/sample_standardize_training.py --log_level error --current_date 2026-12-23 exited with 0, and its output, after the location text was replaced by the local path, was identical to the output of the same command on the local file.
+
+The command operation_fingerprint hash s3://operation-fingerprint-demo/inputs/nothing.py --log_level error printed "operation_fingerprint: error: cannot read s3://operation-fingerprint-demo/inputs/nothing.py: the object was not found" and exited with 3.
+
+The demonstration bucket was emptied and removed afterwards.
+
+For Google Cloud Storage the standard variable STORAGE_EMULATOR_HOST=127.0.0.1:4443 points the program at fake-gcs-server, and for Azure the standard variable AZURE_STORAGE_USE_EMULATOR=true points it at Azurite, and both were exercised by the emulator tests through the real program.
+
+The first Google look-alike, fake-gcs-server, refuses the upload that the adapter sends, so writing to it was refused with exit code 3, and this is recorded as a limit in the Completion document.
+
+A second Google look-alike, Google's own storage-testbench, accepts the upload, and the command EMULATOR_TESTS=1 cargo test --all-features --test emulator_storage test_google_cloud_testbench -- --nocapture printed these lines:
+
+ok: adapter write stored the exact bytes, confirmed through the JSON interface
+
+limit: this emulator stores the XML-style upload but answers without the ETag header that real Google sends, so the client reports MissingEtag and the adapter exits with code 3 although the bytes arrived
+
+ok: overwrite and a 12 MiB adapter write stored the exact bytes
+
+ok: every example input written by the adapter equals the local file byte for byte
+
+limit: this emulator's XML-style read lacks the ETag and Last-Modified headers real Google sends, so the adapter cannot read, size or test existence of an object here (exit code 3)
+
+limit: this emulator does not implement the XML-style listing the client uses (404), so the adapter cannot list here (exit code 3)
+
+limit: the scan of adapter-written inputs cannot run on this emulator because its listing and reads are not usable by the client (exit code 3); the same scan is proved on fake-gcs-server
+
+The address of the testbench comes from the variable GOOGLE_TESTBENCH_HOST, which defaults to 127.0.0.1:9000, and when nothing answers there the test prints a SKIPPED note and passes without doing anything.
+
+The Azure look-alike has the blob endpoint only, so abfss addresses were tested through the blob interface and not the data lake interface.
+
+The simulated check that the same input read through a gs, an s3 and an abfss address gives the same result as the local path is the test test_four_location_forms_simulated, run with cargo test --all-features, and it uses an in-memory store and not a cloud.
+
+The credential search of each platform is used when a cloud address is given in a real run, so a user sets the standard variables of the platform, for example the Google application credentials file, the Amazon access key variables and region, or the Azure account name and key, before running a command on such an address, and the program never prints them.
+
+THE LOG LINE
+
+Every run ends with one JSON line on standard error, for example: {"level":"information","message":"files_scanned=0 operations_fingerprinted=1 warnings_emitted=0 findings_reported=0 run_duration_milliseconds=0 exit_code=0","module":"observability","time":1798060945}
+
+The option log_level error silences it.
+
+REPEATABILITY
+
+The 26 cases in conformance/cases each hold arguments.txt, expected_output.txt and expected_exit_code.txt, and the test conformance_suite replays each twice and compares the bytes.
+
+The script conformance/tools/make_cases.sh records them from the release program, and its output must be read by a person before it is committed.

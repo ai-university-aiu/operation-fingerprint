@@ -19,7 +19,7 @@
 
 ## Status: version 0.1.0 is built
 
-Version 0.1.0 is working, tested Rust. The command `cargo test` runs 34 tests and all 34 pass, `cargo test --all-features` runs 53 and all 53 pass (3 of them are emulator tests that only print a skip note unless `EMULATOR_TESTS=1` is set), `EMULATOR_TESTS=1 cargo test --all-features` runs the same 53 against local storage emulators and all 53 pass, and `cargo build --release` and `cargo build --release --all-features` are green. Everything was run on one Linux machine only. macOS and Windows are untested, and the cloud adapters were never run against a real cloud, only against free open source emulators.
+Version 0.1.0 is working, tested Rust. The command `cargo test` runs 34 tests and all 34 pass, `cargo test --all-features` runs 54 and all 54 pass (4 of them are emulator tests that only print a skip note unless `EMULATOR_TESTS=1` is set), `EMULATOR_TESTS=1 cargo test --all-features` runs the same 54 against local storage emulators and all 54 pass, and `cargo build --release` and `cargo build --release --all-features` are green. Everything was run on one Linux machine only. macOS and Windows are untested, and the cloud adapters were never run against a real cloud, only against free open source emulators.
 
 **What is built:** the commands `hash`, `diff`, `scan_repository`, `validate_manifest`, and `list_aliases`. Input from Python, SQL, ONNX graph files, and TensorFlow graph files. A starter alias table in `alias_tables/`, normalization, the specification hash and the syntax tree hash, MinHash and SimHash similarity, waivers, JSON, text, DOT, and SARIF output, 11 JSON schemas in `schemas/`, the exit codes, and a 26-case byte-exact conformance suite in `conformance/`.
 
@@ -31,7 +31,7 @@ Three optional Cargo features add cloud storage through the open source `object_
 
 | Feature | Address form | Status |
 |---|---|---|
-| `google_cloud` | `gs://bucket/path` | adapter BUILT, tested against the emulator fake-gcs-server 1.56.1 (writing through the adapter is refused by that emulator, so the write path is untested), real-cloud tests NOT RUN (untested) |
+| `google_cloud` | `gs://bucket/path` | adapter BUILT, reading and listing tested against the emulator fake-gcs-server 1.56.1, the adapter write tested against the emulator storage-testbench commit 34353fb with its limits (the bytes arrive, but that emulator lacks the ETag and Last-Modified headers and the XML-style listing, so the adapter reports exit code 3 on the write and cannot read or list there), real Google tests NOT RUN (untested) |
 | `amazon_web_services` | `s3://bucket/path` | adapter BUILT, tested against the emulator moto 5.2.7, real-cloud tests NOT RUN (untested) |
 | `microsoft_azure` | `abfss://container@account.dfs.core.windows.net/path` or `abfss://container/path` | adapter BUILT, tested against the emulator Azurite 3.38.0 through its blob endpoint only (it has no data lake endpoint), real-cloud tests NOT RUN (untested) |
 
@@ -62,7 +62,22 @@ EMULATOR_TESTS=1 cargo test --all-features
 | Google Cloud Storage | fake-gcs-server | 1.56.1 | BSD style, with the copyright held by its author | https://github.com/fsouza/fake-gcs-server | http://127.0.0.1:4443 |
 | Azure Blob Storage | Azurite | 3.38.0 | MIT | https://github.com/Azure/Azurite (`npm install azurite`) | http://127.0.0.1:10000 |
 
-The standard variables that point the real program at an emulator are `STORAGE_EMULATOR_HOST=127.0.0.1:4443` for Google, `AWS_ENDPOINT`, `AWS_ALLOW_HTTP=true`, `AWS_REGION` and dummy `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` for Amazon, and `AZURE_STORAGE_USE_EMULATOR=true` for Azure, which uses the public development account of Azurite. Known limits: fake-gcs-server refuses the upload and delete the adapter sends, so writing to it is refused with exit code 3 and untested, and Azurite has no data lake endpoint. No real cloud is ever contacted by these tests.
+The standard variables that point the real program at an emulator are `STORAGE_EMULATOR_HOST=127.0.0.1:4443` for Google, `AWS_ENDPOINT`, `AWS_ALLOW_HTTP=true`, `AWS_REGION` and dummy `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` for Amazon, and `AZURE_STORAGE_USE_EMULATOR=true` for Azure, which uses the public development account of Azurite. Known limits: fake-gcs-server refuses the upload and delete the adapter sends, so writing to it is refused with exit code 3, storage-testbench accepts the upload but lacks the headers and listing the client needs (see below), and Azurite has no data lake endpoint. No real cloud is ever contacted by these tests.
+
+#### The Google write test against storage-testbench
+
+The fourth emulator test, `test_google_cloud_testbench`, writes through the adapter to Google's own emulator and proves the stored bytes by reading them back through the emulator's JSON interface, which does not use the adapter. It uses the address in `GOOGLE_TESTBENCH_HOST` (default `127.0.0.1:9000`, never a real endpoint) and is skipped with a printed note unless `EMULATOR_TESTS=1`, and also when nothing answers at that address. The testbench is Apache-2.0 licensed (from its LICENSE file), at https://github.com/googleapis/storage-testbench, tested at commit 34353fb dated 2026-11-30. To get and run it:
+
+```
+git clone https://github.com/googleapis/storage-testbench
+cd storage-testbench
+python3 -m venv .venv
+.venv/bin/pip install -e .
+PATH="$PWD/.venv/bin:$PATH" python3 testbench_run.py 127.0.0.1 9000 10
+EMULATOR_TESTS=1 cargo test --all-features --test emulator_storage test_google_cloud_testbench -- --nocapture
+```
+
+The virtual environment's `bin` folder must be on `PATH` because `testbench_run.py` looks for `gunicorn` by name. Buckets are made through its JSON interface, and the test names them with the prefix `operation-fingerprint-testbench` and removes them afterwards. Limits, all recorded by the test: its upload answer has no `ETag` header, so the adapter reports exit code 3 although the bytes arrived; its download and size answers lack `ETag` and `Last-Modified`, so the adapter cannot read, size or test existence there; and it has no XML-style listing, so the adapter cannot list there. Real Google was never contacted.
 
 ## Build and use
 
@@ -85,10 +100,10 @@ Exit codes: 0 success, 1 a finding or failed gate, 2 configuration or schema err
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v4.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v6.txt) | the test plan, risks, and gate checklist |
-| [Completion](docs/6_Completion_v6.txt) | the honest status report |
-| [Demonstration](docs/7_Demonstration_v6.txt) | the plan for showing the tool to the world |
-| [Announcing paper](paper/operation_fingerprint_paper_v5.txt) | the scientific paper that announces version 0.1.0 |
+| [Refinement](docs/5_Refinement_v7.txt) | the test plan, risks, and gate checklist |
+| [Completion](docs/6_Completion_v7.txt) | the honest status report |
+| [Demonstration](docs/7_Demonstration_v7.txt) | the plan for showing the tool to the world |
+| [Announcing paper](paper/operation_fingerprint_paper_v6.txt) | the scientific paper that announces version 0.1.0 |
 
 ## How it is built
 
