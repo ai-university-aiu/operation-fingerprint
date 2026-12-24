@@ -1,3 +1,5 @@
+// Import the strict JSON checker - Purpose: Refuse a repeated key before the document is read
+use crate::strict_json_checking::strict_json_checking_check_text;
 // Import the serde traits - Purpose: Read the alias table from JSON data
 use serde::{Deserialize, Serialize};
 // Import the ordered map - Purpose: Keep every map sorted for stable output
@@ -88,6 +90,8 @@ pub fn alias_table_check_conflicts(table: &AliasTable) -> Outcome<()> {
 
 // Define a function called alias_table_parse with a text - Purpose: Read and check an alias table from JSON text
 pub fn alias_table_parse(text: &str) -> Outcome<AliasTable> {
+    // Refuse a repeated key - Purpose: A repeat in an alias table is a mistake or tampering and must not be silently resolved
+    strict_json_checking_check_text(text).map_err(|message| error_model_configuration(&format!("alias table is not valid: {message}")))?;
     // Parse the JSON - Purpose: Turn text into a table
     let table: AliasTable = serde_json::from_str(text).map_err(|error| error_model_configuration(&format!("alias table is not valid: {error}")))?;
     // Check for conflicts - Purpose: Enforce the one-name-one-entry rule

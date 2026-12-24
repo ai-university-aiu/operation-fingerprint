@@ -1,0 +1,374 @@
+2_Specification_v2.txt
+Repository: operation-fingerprint - Version 2 - 2026-12-23
+
+SPECIFICATION
+
+This document is the Product Requirements Document of operation-fingerprint, and every requirement in it traces to a principle in the Definition document.
+
+Each requirement has a stable whole-word label, a priority on the MoSCoW scale (Must have, Should have, Could have, Won't have this time), and a check by which it can be judged.
+
+TERMS USED IN THIS DOCUMENT
+
+• A hash is a fixed-length code computed from data, where changing the data changes the code.
+
+• MinHash and SimHash are two well-known methods that squeeze a set of features into a short sketch, so that the similarity of two sketches estimates the similarity of the originals.
+
+• An adapter is a thin piece of code that translates between the tool's own stable interface and one platform's services.
+
+• A bearer token is a secret string that a caller presents to prove it is allowed to use a service.
+
+• dbt, scikit-learn, pandas, numpy, Apache Spark, and tf.transform are existing open-source data and machine learning tools whose code the tool reads, and the tool does not run them.
+
+• A protocol buffer is a compact binary file format that TensorFlow and Open Neural Network Exchange (ONNX) models use to store graphs.
+
+SCOPE OF VERSION 0.1.0
+
+Version 0.1.0 is the release that this document scopes, and it contains every requirement marked Must have and the Should have requirements marked as included.
+
+Anything marked Won't have this time is recorded here so that scope growth stays visible.
+
+THE DATA MODEL
+
+All data is written as JavaScript Object Notation (JSON), a plain-text format for structured data, and every document type below has a published JSON schema, which is a machine-checkable description of what the document must contain.
+
+• operation_description is the canonical description of one operation, which is the heart of the tool.
+
+◦ operation_type is the whole-word name of the operation, such as z_score_normalize, min_max_scale, bucketize, term_frequency_inverse_document_frequency, or resize_image.
+
+◦ modality is one of tabular, text, audio, image, video, multimodal, or unknown.
+
+◦ input_schema is a list sorted by input_role, and each item holds input_role (such as value, mean, or standard_deviation) and data_type (such as float32, int64, or string).
+
+◦ parameters is an object whose keys are canonical parameter names and whose values are normalized constants, for example epsilon equal to 1e-7.
+
+◦ state_mode is one of stateless, frozen_statistics, or dynamic_statistics, meaning respectively that the operation needs no learned numbers, uses numbers fixed in advance, or computes numbers from whatever data it is given.
+
+◦ recognition_source is one of alias_table, pattern_recognizer, or unclassified, and it tells a reader how the operation_type was decided.
+
+• fingerprint_record is the full fingerprint of one operation.
+
+◦ fingerprint_identifier is the Secure Hash Algorithm 256-bit (SHA-256) hash of the specification_hash joined to the syntax_tree_hash.
+
+◦ operation_description is the canonical description described above.
+
+◦ specification_hash is the SHA-256 hash of the canonical JSON form of the operation_description, written as the text sha256 followed by a colon and sixty-four hexadecimal digits.
+
+◦ syntax_tree_hash is a structural hash of the normalized syntax tree, which is the tree of nested pieces that a parser builds from code, with variable names, comments, and whitespace ignored.
+
+◦ similarity_vector holds similarity_version, minhash_signature (a list of one hundred twenty-eight unsigned integers), and simhash_value (a sixty-four bit value written as sixteen hexadecimal digits).
+
+◦ source_location holds location, start_line, end_line, and language, where language is python, structured_query_language, tensorflow_graph, or onnx_graph.
+
+◦ waivers is a list of the waivers that apply, and warnings is a list of warning records.
+
+• fingerprint_manifest is the file written by the hash command.
+
+◦ schema_version, tool_version, alias_table_version, similarity_version, and an optional generated_at timestamp that is omitted by default so that output stays byte-identical.
+
+◦ fingerprints is a list of fingerprint_record items sorted by fingerprint_identifier and then by location.
+
+◦ warnings is a list of file-level warning records.
+
+• warning_record holds warning_code, severity, message, and source_location.
+
+◦ warning_code is one of unparseable_operation, dynamic_reflection, unknown_library_call, unsupported_language, file_too_large, encoding_error, alias_conflict, invalid_waiver, or expired_waiver.
+
+• difference_report is the file written by the diff command.
+
+◦ verdict is one of identical, equivalent, parameter_drift, structural_difference, or different_operation.
+
+◦ similarity_score is a number from zero to one.
+
+◦ parameter_differences is a list of items holding parameter_name, left_value, right_value, and drift_explanation, where the explanation comes from the alias table, for example that delta degrees of freedom of zero gives a population standard deviation and one gives a sample standard deviation.
+
+◦ field_differences is a list of items holding field_name, left_value, and right_value for state_mode, modality, and input_schema.
+
+• scan_report is the file written by the scan_repository command.
+
+◦ schema_version, root_location, threshold, similarity_method, files_scanned, operations_found, and verdict (pass or fail).
+
+◦ findings is a list of finding records holding finding_identifier, finding_kind, severity, members, similarity_score, waived, and waiver_reference.
+
+◦ finding_kind is one of exact_duplicate, near_duplicate, structural_twin, unparseable_operation, or expired_waiver.
+
+◦ members is a list of fingerprint_identifier and source_location pairs, and severity is error, warning, or note.
+
+• alias_table is the editable data file that maps equivalent library calls to one operation_type.
+
+◦ alias_table_version and entries, where each entry holds library_name (for example sklearn.preprocessing.StandardScaler), operation_type, modality, state_mode, parameter_renames, default_parameters, and drift_hints.
+
+◦ A second entry with the same library_name is an alias_conflict and is a configuration error.
+
+• waiver_file holds waivers, and each waiver holds waiver_identifier, finding_kind, a fingerprint_identifier or a location_pattern, owner, reason, and expires_at.
+
+• configuration_file holds threshold, similarity_method, maximum_file_bytes, ignore_patterns, alias_table_locations, waiver_file_location, maximum_waiver_days, fail_on_exact_duplicate, fail_on_near_duplicate, and fail_on_unparseable.
+
+• error_response holds error_code, message, and details, and follows the shape of the standard Problem Details format for web interfaces.
+
+THE COMMANDS
+
+The program is named operation_fingerprint, and every command accepts the shared options --output_format (json, text, dot, or sarif), --out (where to write), --configuration, --alias_table, --waiver_file, and --log_level (error, warning, information, or debug).
+
+Every location argument accepts a plain local path, a Google Cloud address starting gs://, an Amazon address starting s3://, or an Azure address starting abfss://.
+
+• hash takes one or more files or folders and writes a fingerprint_manifest.
+
+◦ Example: operation_fingerprint hash ./src/preprocess.py --out fingerprints.json.
+
+◦ Exit code zero means the manifest was written, one means a warning was escalated by --fail_on_unparseable, two means a configuration or schema error, three means an unreadable input or location, and four means an internal error.
+
+• diff takes two fingerprint manifests, two operation_description files, or two source locations, and writes a difference_report.
+
+◦ Option --show_parameters adds the parameter_differences to terminal output, and the same details are always present in JSON output.
+
+◦ Exit code zero means identical or equivalent, one means any other verdict, two means a configuration or schema error, three means an unreadable input, and four means an internal error.
+
+• scan_repository takes a folder and writes a scan_report, comparing every operation in it against every other, and optionally against --baseline_manifest.
+
+◦ Option --threshold sets the near-duplicate score and defaults to 0.85, option --similarity_method is minhash, simhash, or both, and option --only_paths_listed_in limits the scan to the files named in a list, which is how a pre-commit hook passes changed files.
+
+◦ Options --fail_on_exact_duplicate, --fail_on_near_duplicate, and --fail_on_unparseable choose which unwaived findings produce exit code one, and --fail_on_near_duplicate also fails on exact duplicates.
+
+◦ Exit code zero means the gate passed, one means the gate failed, two means a configuration or schema error, three means an unreadable input, and four means an internal error.
+
+• validate_manifest checks any JSON document of this tool against its published schema, and exits zero when valid and two when invalid.
+
+• list_aliases prints the alias table in effect, with the library names that map to each operation_type, and exits zero.
+
+• serve starts the local web service described below, and it runs until stopped, exiting zero on a clean shutdown.
+
+THE REPRESENTATIONAL STATE TRANSFER INTERFACE
+
+Representational State Transfer (REST) is a standard way for programs to call a service over the web, and the serve command offers it with the same behavior as the commands.
+
+• POST /v1/fingerprints accepts source text or a location and returns a fingerprint_manifest.
+
+• POST /v1/comparisons accepts two operation descriptions or manifests and returns a difference_report.
+
+• POST /v1/scans accepts a root location and options and returns a scan_report.
+
+• GET /v1/aliases returns the alias table, GET /v1/schemas/{name} returns a published schema, GET /v1/health returns liveness, and GET /v1/metrics returns counters.
+
+• Errors return an error_response with a web status code that maps from the exit codes, so that two is a client error, three is a not found or bad gateway error, and four is a server error.
+
+THE FUNCTIONAL REQUIREMENTS
+
+• requirement_hash_command (Must have, traces to principle_same_input_same_answer, checked by acceptance_manifest_is_reproducible) - the hash command writes a valid fingerprint_manifest for every supported input.
+
+• requirement_diff_command (Must have, traces to principle_explain_every_verdict, checked by acceptance_drift_is_named) - the diff command writes a difference_report with a verdict and every differing field.
+
+• requirement_scan_repository_command (Must have, traces to principle_meaning_over_spelling, checked by acceptance_planted_duplicates_found) - the scan_repository command finds exact and near duplicates across a whole folder and against a baseline manifest.
+
+• requirement_validate_manifest_command (Should have, included in 0.1.0, traces to principle_open_formats_only, checked by acceptance_schema_validation) - the validate_manifest command checks any document against its schema.
+
+• requirement_list_aliases_command (Should have, included, traces to principle_explain_every_verdict, checked by acceptance_alias_listing) - the list_aliases command shows which library calls share an operation_type.
+
+• requirement_serve_command (Should have, included, traces to principle_open_formats_only, checked by acceptance_rest_matches_command_line) - the serve command offers the REST interface with answers identical to the commands.
+
+• requirement_strip_identifiers (Must have, traces to principle_meaning_over_spelling, checked by acceptance_rename_changes_nothing) - renaming variables, changing layout, or editing comments never changes either hash.
+
+• requirement_commutative_ordering (Must have, traces to principle_meaning_over_spelling, checked by acceptance_reorder_changes_nothing) - operands of operations that give the same answer in any order, such as addition, multiplication, minimum, maximum, logical and, logical or, and equality, are sorted before hashing.
+
+• requirement_constant_normalization (Must have, traces to principle_same_input_same_answer, checked by acceptance_constants_agree) - equal numbers written differently, such as 1e-7 and 0.0000001, become one canonical text.
+
+• requirement_alias_resolution (Must have, traces to principle_meaning_over_spelling, checked by acceptance_library_equivalents_agree) - equivalent calls in different libraries receive the same operation_type, parameter names, and default values.
+
+• requirement_pattern_recognition (Should have, included, traces to principle_meaning_over_spelling, checked by acceptance_hand_written_z_score_recognized) - hand-written arithmetic that computes a z-score is recognized as z_score_normalize.
+
+• requirement_specification_hash (Must have, traces to principle_same_input_same_answer, checked by acceptance_equivalent_pairs_share_hash) - the specification_hash is the SHA-256 hash of the canonical JSON of the operation_description.
+
+• requirement_syntax_tree_hash (Must have, traces to principle_meaning_over_spelling, checked by acceptance_copy_with_new_names_shares_tree_hash) - the syntax_tree_hash ignores names, comments, and whitespace.
+
+• requirement_similarity_vector (Must have, traces to principle_explain_every_verdict, checked by acceptance_similarity_is_reproducible) - every fingerprint carries a MinHash signature and a SimHash value computed with fixed seeds.
+
+• requirement_exact_and_near_matching (Must have, traces to principle_meaning_over_spelling, checked by acceptance_threshold_is_respected) - a score of one point zero is an exact duplicate, and a score at or above the threshold is a near duplicate needing review.
+
+• requirement_parameter_drift_highlighting (Must have, traces to principle_explain_every_verdict, checked by acceptance_drift_is_named) - two descriptions that differ only in settings are reported as parameter_drift with each differing setting named.
+
+• requirement_unparseable_operation_warning (Must have, traces to principle_never_skip_silently, checked by acceptance_eval_is_reported) - dynamic reflection, eval, and code the parser cannot read produce an unparseable_operation or dynamic_reflection warning and never a silent skip.
+
+• requirement_waivers (Must have, traces to principle_never_skip_silently, checked by acceptance_waiver_rules_enforced) - waivers are accepted only as described under the waiver rules below.
+
+• requirement_python_input (Must have, traces to principle_meaning_over_spelling, checked by acceptance_python_conformance_cases) - Python source, including scikit-learn, pandas, numpy, and Apache Spark code, is analyzed.
+
+• requirement_sql_input (Must have, traces to principle_meaning_over_spelling, checked by acceptance_sql_conformance_cases) - Structured Query Language (SQL) text, including compiled dbt models and Spark SQL, is analyzed.
+
+• requirement_tensorflow_graph_input (Should have, included, traces to principle_meaning_over_spelling, checked by acceptance_graph_conformance_cases) - exported tf.transform and TensorFlow graph files are analyzed without installing TensorFlow.
+
+• requirement_onnx_input (Should have, included, traces to principle_meaning_over_spelling, checked by acceptance_onnx_conformance_cases) - ONNX model nodes are analyzed without installing any ONNX software.
+
+• requirement_open_format_outputs (Must have, traces to principle_open_formats_only, checked by acceptance_outputs_validate) - JSON is always available, the Static Analysis Results Interchange Format (SARIF) is available for scan results, and the DOT graph description language is available for duplicate clusters.
+
+• requirement_hook_exit_codes (Must have, traces to principle_explain_every_verdict, checked by acceptance_exit_codes_as_specified) - exit codes follow the table in the command descriptions.
+
+THE NON-FUNCTIONAL REQUIREMENTS
+
+• requirement_determinism (Must have, traces to principle_same_input_same_answer, checked by acceptance_four_platform_identity) - output is byte-identical for identical input, independent of platform, thread count, time, and file order.
+
+• requirement_no_code_execution (Must have, traces to principle_never_skip_silently, checked by acceptance_nothing_executed) - analyzed code and graphs are only parsed and never run, imported, or evaluated.
+
+• requirement_core_vendor_neutral (Must have, traces to principle_every_platform_equal, checked by acceptance_core_has_no_vendor_calls) - the core contains no call to any vendor's software development kit (SDK), which is the code library a vendor supplies for its services.
+
+• requirement_location_portability (Must have, traces to principle_every_platform_equal, checked by acceptance_four_location_forms) - every location setting accepts local paths, gs://, s3://, and abfss://.
+
+• requirement_platform_matrix (Must have, traces to principle_every_platform_equal, checked by acceptance_matrix_published) - a compatibility matrix states the tested status of each platform for each feature, and a platform is listed as supported only after its tests pass.
+
+• requirement_published_schemas (Must have, traces to principle_open_formats_only, checked by acceptance_schema_validation) - every document type has a published JSON schema.
+
+• requirement_language_reach (Must have, traces to principle_stand_alone, checked by acceptance_library_conformance) - the language reach tiers described below are met.
+
+• requirement_performance (Should have, included, traces to principle_never_skip_silently, checked by acceptance_performance_targets) - the performance targets in the Refinement document are met on a stated machine.
+
+• requirement_observability (Should have, included, traces to principle_explain_every_verdict, checked by acceptance_logs_and_metrics) - structured logs and counters describe every run.
+
+• requirement_secure_defaults (Must have, traces to principle_never_skip_silently, checked by acceptance_secure_defaults) - the web service listens on the local machine only, needs a bearer token to listen elsewhere, and limits file size and parse depth.
+
+• requirement_english_readable_code (Must have, traces to principle_explain_every_verdict, checked by acceptance_comment_verification) - all code follows the English Readable Code (ERC) specification, including the Purpose clause on every comment.
+
+• requirement_independence (Must have, traces to principle_stand_alone, checked by acceptance_runs_alone) - the tool builds and runs with no other tool of its family present and shares no code with them.
+
+• requirement_conformance_suite (Must have, traces to principle_same_input_same_answer, checked by acceptance_suite_published) - a fixed conformance suite of example inputs and expected outputs governs the core and every library.
+
+THE REQUIREMENTS WON'T HAVE THIS TIME
+
+• requirement_runtime_data_checking (Won't have this time) - checking live data distributions is a stated non-goal.
+
+• requirement_code_rewriting (Won't have this time) - the tool reports and never edits the code it reads.
+
+• requirement_learned_similarity (Won't have this time) - neural or learned similarity would hide the reasons for a verdict.
+
+• requirement_database_storage (Won't have this time) - version 0.1.0 keeps manifests as files in object storage and needs no database.
+
+• requirement_more_analyzed_languages (Won't have this time) - no language beyond Python, SQL, TensorFlow graphs, and ONNX is claimed until a tested parser exists for it.
+
+ACCEPTANCE CRITERIA
+
+• acceptance_manifest_is_reproducible - running hash twice on one input yields identical bytes.
+
+• acceptance_rename_changes_nothing - a copy of an operation with every variable renamed and the layout changed has identical hashes.
+
+• acceptance_reorder_changes_nothing - swapping the operands of an addition does not change the specification_hash.
+
+• acceptance_library_equivalents_agree - the scikit-learn StandardScaler and the tf.transform scale_to_z_score receive one operation_type and one specification_hash when their settings agree.
+
+• acceptance_drift_is_named - the difference between a standard deviation with delta degrees of freedom zero and one is reported by parameter name, and so is bilinear against nearest resizing.
+
+• acceptance_planted_duplicates_found - every planted exact pair in the example collection appears as an exact_duplicate finding.
+
+• acceptance_threshold_is_respected - a pair scoring at or above the threshold is a near_duplicate finding, and a pair below it is not.
+
+• acceptance_eval_is_reported - code that calls eval produces a warning naming its location.
+
+• acceptance_waiver_rules_enforced - a waiver without an owner or an expiry date is rejected, and an expired waiver stops waiving.
+
+• acceptance_exit_codes_as_specified - each exit code arises in exactly the stated situations.
+
+• acceptance_four_platform_identity - outputs match byte for byte across the four platforms.
+
+• acceptance_four_location_forms - the same input read from a local path, gs://, s3://, and abfss:// gives the same output.
+
+• acceptance_rest_matches_command_line - each REST answer equals the matching command's JSON output.
+
+• acceptance_library_conformance - each official library passes the whole conformance suite and returns answers identical to the core.
+
+• acceptance_performance_targets, acceptance_logs_and_metrics, acceptance_secure_defaults, and acceptance_comment_verification are judged by the measurements and checks named in the Refinement document.
+
+SUCCESS METRICS
+
+• metric_known_pairs_found - one hundred percent of planted exact pairs found, with zero false exact matches, measured on the conformance suite.
+
+• metric_drift_named - one hundred percent of planted differences named by parameter, measured on the conformance suite.
+
+• metric_identical_everywhere - zero differing bytes across the four platforms, measured by comparing manifests.
+
+• metric_fast_enough_for_hooks, derived from requirement_performance - under thirty seconds for one thousand Python files, measured on a stated laptop-class machine.
+
+FAILURE MODES AND GUARDRAILS
+
+• Dynamic reflection and eval - the tool emits an unparseable_operation or dynamic_reflection warning with the location, and never skips the block silently.
+
+• Equivalent external calls - the alias table maps library equivalents, such as sklearn.preprocessing.StandardScaler and tft.scale_to_z_score, to the same operation_type, and an unknown library call yields an unknown_library_call warning.
+
+• Oversized or unreadable files - a file above maximum_file_bytes gives a file_too_large warning, and a file that is not valid text gives an encoding_error warning.
+
+• Alias table conflicts - two entries with the same library_name stop the run with exit code two.
+
+• Repeated JSON keys - a JSON document that repeats a key inside any one object, at any depth, is refused with exit code two and a message that names the key, the line and the column, and the tool never silently takes the last value.
+
+• The rule covers the configuration file, the waiver file, every alias table, the baseline manifest of a scan, a JSON side of a comparison, and a document given to validate_manifest, and it does not cover text that is not JSON and does not change the answer for malformed JSON, which keeps its usual error.
+
+• Unreachable locations or missing credentials - the run stops with exit code three and a message naming the location, and never falls back to guessing.
+
+• Hostile input - parse depth, node count, and run time are limited, and exceeding a limit yields a warning for that operation.
+
+WAIVER RULES
+
+• A waiver allows one known duplicate to pass the gate, and it must carry an owner and an expires_at date.
+
+• A waiver is written either in a waiver_file or in a source comment containing the marker operation_fingerprint:allow_duplicate followed by owner= and expires_at= values.
+
+• A waiver with no owner or no expiry is invalid, produces an invalid_waiver warning, and waives nothing.
+
+• A waiver that has expired is void, the finding it covered returns, and an expired_waiver finding is added.
+
+• No waiver may last longer than maximum_waiver_days, which defaults to one hundred eighty days.
+
+• Waived findings stay visible in every report, marked waived, and are never deleted.
+
+OPEN-FORMAT OUTPUTS
+
+• JSON is the contract for every command and for the REST interface.
+
+• SARIF version 2.1.0 results carry one result per finding, with the locations of all members, so that code hosting systems show findings in the review view.
+
+• DOT output draws one node per operation and one edge per duplicate or near-duplicate relation, labeled with the score.
+
+• Terminal text output is for humans only, and it is never the contract.
+
+PORTABILITY REQUIREMENTS
+
+• The full feature set runs on open source software with no cloud account, using only a local machine and local files.
+
+• Google Cloud Platform is supported through gs:// locations, Google Secret Manager for the service token, and Google Cloud Build reporting.
+
+• Amazon Web Services (AWS) is supported through s3:// locations, AWS Secrets Manager, and AWS CodeBuild reporting.
+
+• Microsoft Azure is supported through abfss:// locations, Azure Key Vault, and Azure Pipelines reporting.
+
+• GitHub Actions reporting is also supported, and Slack and PagerDuty webhooks are not needed because the tool only reports through exit codes, SARIF, and JSON.
+
+• Each platform is reached through an adapter in a separate module, and adding or fixing one never changes the core.
+
+• The compatibility matrix lists a platform as supported only after its tests pass, and it starts with every platform marked untested.
+
+LANGUAGE REACH TIERS
+
+• The contract tier works from any language on the first day, through the command-line JSON interface, the published JSON schemas, and the REST interface.
+
+• The official libraries tier offers thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp on the .NET platform, with Python built first.
+
+◦ Each library calls the command-line program or the REST interface and contains no decision logic.
+
+◦ Each library exposes fingerprint_file and compare_intermediate_representations, returning typed fingerprint records and a difference report.
+
+• The community libraries tier covers other languages such as Rust, Scala, R, Kotlin, and C++, supported by the published contract and the shared conformance suite.
+
+• The core language is Rust, chosen by the Owner, and no second implementation of the logic exists in any other language.
+
+ASSUMPTIONS AND DEPENDENCIES
+
+• Assumption - teams commit preprocessing code to a repository the tool can read, or export graphs to files.
+
+• Assumption - the alias table can be kept current by the teams that use the tool.
+
+• Dependency - open-source Rust crates for parsing Python, SQL, protocol buffer files, hashing, and JSON, chosen and recorded in the Architecture document.
+
+• Dependency - the published ERC specification, which governs every line of code.
+
+OPEN QUESTIONS
+
+• question_python_parser_choice - which Rust parser best reads current Python syntax, owned by the Owner and needed by 2027-01-31.
+
+• question_default_similarity_method - whether minhash, simhash, or both should be the default, owned by the Owner and needed by 2027-02-15.
+
+• question_integer_float_equality - whether the integer 1 and the decimal 1.0 should be one canonical constant, owned by the Owner and needed by 2027-01-31.

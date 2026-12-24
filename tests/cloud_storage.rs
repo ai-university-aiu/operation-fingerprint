@@ -176,6 +176,22 @@ fn conformance_files() -> Vec<(String, Vec<u8>)> {
 
 // Mark as a test - Purpose: Run under the test harness
 #[test]
+// Define the test - Purpose: A JSON document with a repeated key held in a simulated cloud location is refused like a local one, and the same document without the repeat is accepted
+fn test_repeated_key_in_a_cloud_document_is_refused() {
+    // Build an adapter holding both documents - Purpose: One with the repeat, one without
+    let (adapter, _, _) = make_adapter(&[("repeated.json", b"{\"fingerprints\": [], \"fingerprints\": []}".to_vec()), ("distinct.json", b"{\"fingerprints\": []}".to_vec())], false);
+    // Validate the repeated one - Purpose: Refused with exit code two
+    let (code, output, message) = run_with(&adapter, &["validate_manifest", "gs://bucket/repeated.json", "--log_level", "error"]);
+    // Check the refusal - Purpose: Same category and message as a local file
+    assert!(code == 2 && output.is_empty() && message.contains("repeated key \"fingerprints\""), "{code} {message}");
+    // Validate the distinct one - Purpose: Not refused for repeating (it may fail its schema, which is a different message)
+    let (_, _, other) = run_with(&adapter, &["validate_manifest", "gs://bucket/distinct.json", "--log_level", "error"]);
+    // Check no repeat complaint - Purpose: Only the repeated document is refused for that reason
+    assert!(!other.contains("repeated key"), "{other}");
+}
+
+// Mark as a test - Purpose: Run under the test harness
+#[test]
 // Define the test - Purpose: The same scan through gs, s3 and abfss locations equals the local scan byte for byte, with only the location prefix replaced and the location-derived finding identifiers and their list order set aside (a simulated store, not a real cloud)
 fn test_four_location_forms_simulated() {
     // Load the inputs - Purpose: Same files everywhere

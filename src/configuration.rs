@@ -1,3 +1,5 @@
+// Import the strict JSON checker - Purpose: Refuse a repeated key before the document is read
+use crate::strict_json_checking::strict_json_checking_check_bytes;
 // Import the serde traits - Purpose: Read the configuration file as JSON
 use serde::{Deserialize, Serialize};
 // Import the alias table helpers - Purpose: Load and merge alias tables
@@ -161,6 +163,8 @@ pub fn configuration_load(storage: &dyn StorageAdapter, configuration_location: 
     if let Some(location) = configuration_location {
         // Read the file - Purpose: Failures are location errors
         let bytes = storage.storage_adapter_read_bytes(location)?;
+        // Refuse a repeated key - Purpose: A repeat in a configuration file is a mistake or tampering
+        strict_json_checking_check_bytes(&bytes).map_err(|message| error_model_schema(&format!("the configuration file is not valid: {message}")))?;
         // Parse it - Purpose: Unknown keys are schema errors
         let file: ConfigurationFile = serde_json::from_slice(&bytes).map_err(|error| error_model_schema(&format!("the configuration file is not valid: {error}")))?;
         // Apply it - Purpose: Override the defaults

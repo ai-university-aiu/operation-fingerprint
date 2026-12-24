@@ -1,3 +1,5 @@
+// Import the strict JSON checker - Purpose: Refuse a repeated key before the document is read
+use crate::strict_json_checking::strict_json_checking_check_bytes;
 // Import the serde traits - Purpose: Write the report as JSON
 use serde::{Deserialize, Serialize};
 // Import the settings - Purpose: Threshold, method, gates and waivers
@@ -195,8 +197,12 @@ pub fn repository_scanner_scan_repository(root: &str, options: &ScanOptions, set
     let scanned_count = records.len();
     // Conditional block: if a baseline manifest is named, then add its records - Purpose: Compare against an earlier state
     if let Some(baseline) = &options.baseline_manifest {
+        // Read the manifest bytes - Purpose: Check them before they are parsed
+        let baseline_bytes = services.storage.storage_adapter_read_bytes(baseline)?;
+        // Refuse a repeated key - Purpose: A baseline read back from storage may have been tampered with
+        strict_json_checking_check_bytes(&baseline_bytes).map_err(|message| error_model_schema(&format!("the baseline manifest is not valid: {message}")))?;
         // Parse the manifest - Purpose: Schema errors exit with code two
-        let manifest: FingerprintManifest = serde_json::from_slice(&services.storage.storage_adapter_read_bytes(baseline)?).map_err(|error| error_model_schema(&format!("the baseline manifest is not valid: {error}")))?;
+        let manifest: FingerprintManifest = serde_json::from_slice(&baseline_bytes).map_err(|error| error_model_schema(&format!("the baseline manifest is not valid: {error}")))?;
         // Add its records - Purpose: They sit after the scanned ones
         records.extend(manifest.fingerprints);
     }

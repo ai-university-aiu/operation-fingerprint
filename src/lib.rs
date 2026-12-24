@@ -70,3 +70,5 @@ pub mod schema_registry;
 pub mod observability;
 // Declare the report writer module - Purpose: Every output format
 pub mod report_writer;
+// Declare the strict JSON checking module - Purpose: Refuse a JSON document that repeats a key within one object
+pub mod strict_json_checking;
