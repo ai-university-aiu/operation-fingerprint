@@ -44,3 +44,4 @@ make_case scan_against_baseline scan_repository $I --baseline_manifest conforman
 make_case list_aliases_text list_aliases --output_format text $COMMON
 make_case validate_starter_alias_table validate_manifest alias_tables/starter_alias_table.json $COMMON
 make_case validate_invalid_document validate_manifest conformance/invalid_manifest.json $COMMON
+make_case validate_repeated_key_document validate_manifest conformance/repeated_key_manifest.json $COMMON

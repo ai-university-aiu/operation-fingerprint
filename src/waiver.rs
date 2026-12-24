@@ -1,3 +1,5 @@
+// Import the strict JSON checker - Purpose: Refuse a repeated key before the document is read
+use crate::strict_json_checking::strict_json_checking_check_text;
 // Import the serde traits - Purpose: Read the waiver file as JSON
 use serde::{Deserialize, Serialize};
 // Import the calendar helpers - Purpose: Check expiry dates against an injected date
@@ -66,6 +68,8 @@ pub enum WaiverStatus {
 
 // Define a function called waiver_parse_file with a text - Purpose: Read a waiver file
 pub fn waiver_parse_file(text: &str) -> Outcome<Vec<Waiver>> {
+    // Refuse a repeated key - Purpose: A repeat in a waiver file is a mistake or tampering and must not be silently resolved
+    strict_json_checking_check_text(text).map_err(|message| error_model_schema(&format!("the waiver file is not valid: {message}")))?;
     // Parse the JSON - Purpose: Turn text into waivers
     let file: WaiverFile = serde_json::from_str(text).map_err(|error| error_model_schema(&format!("the waiver file is not valid: {error}")))?;
     // Return the list - Purpose: Hand it to the caller

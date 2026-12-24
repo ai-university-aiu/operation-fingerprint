@@ -18,6 +18,8 @@ use crate::report_writer::{report_writer_aliases, report_writer_difference, repo
 use crate::repository_scanner::{repository_scanner_scan_repository, ScanOptions};
 // Import the schema registry - Purpose: The validate_manifest command
 use crate::schema_registry::{schema_registry_detect, schema_registry_validate};
+// Import the strict JSON checker - Purpose: Refuse a repeated key before the document is read
+use crate::strict_json_checking::strict_json_checking_check_bytes;
 // Import the storage trait - Purpose: Read and write through the adapter
 use crate::storage_adapter::StorageAdapter;
 // Import the writing trait - Purpose: Replaceable output streams
@@ -169,7 +171,7 @@ fn command_line_dispatch(arguments: &Arguments, settings: &Settings, services: &
         // Arm for scan_repository - Purpose: Report and gate
         Command::ScanRepository(scan) => { let options = ScanOptions { baseline_manifest: scan.baseline_manifest.clone(), only_paths_listed_in: scan.only_paths_listed_in.clone() }; let report = repository_scanner_scan_repository(&scan.root, &options, settings, services)?; counters.files_scanned = report.files_scanned; counters.operations_fingerprinted = report.operations_found; counters.warnings_emitted = report.warnings.len(); counters.findings_reported = report.findings.len(); let code = if report.verdict == "fail" { 1 } else { 0 }; Ok((report_writer_scan(&report, &format)?, code)) }
         // Arm for validate_manifest - Purpose: Exit zero when valid, two when not
-        Command::ValidateManifest { document, schema_name } => { let value: serde_json::Value = serde_json::from_slice(&services.storage.storage_adapter_read_bytes(document)?).map_err(|error| error_model_schema(&format!("{document} is not valid JSON: {error}")))?; let name = schema_name.clone().or_else(|| schema_registry_detect(&value).map(|found| found.to_string())).ok_or_else(|| error_model_schema("the schema of the document could not be detected, so name it with --schema_name"))?; schema_registry_validate(&name, &value)?; Ok((format!("{{\"schema_name\": \"{name}\", \"valid\": true}}\n"), 0)) }
+        Command::ValidateManifest { document, schema_name } => command_line_validate_manifest(document, schema_name.as_deref(), services),
         // Arm for list_aliases - Purpose: Show the table in effect
         Command::ListAliases => Ok((report_writer_aliases(&settings.alias_table, &format)?, 0)),
         // Arm for serve - Purpose: Honest refusal, the web service is not built in 0.1.0
@@ -216,4 +218,20 @@ pub fn command_line_execute(argv: &[String], storage: &dyn StorageAdapter, clock
     observability_summary(standard_error, &level, &counters, started.elapsed().as_millis(), code);
     // Return the exit code - Purpose: The process exit status
     code
+}
+
+// Define a function called command_line_validate_manifest with a document location, an optional schema name and the services - Purpose: Check one JSON document against its published schema
+fn command_line_validate_manifest(document: &str, schema_name: Option<&str>, services: &Services) -> Outcome<(String, i32)> {
+    // Read the document bytes - Purpose: Check them before they are parsed
+    let bytes = services.storage.storage_adapter_read_bytes(document)?;
+    // Refuse a repeated key - Purpose: A repeat in a manifest is a mistake or tampering
+    strict_json_checking_check_bytes(&bytes).map_err(|message| error_model_schema(&format!("{document} is not valid JSON: {message}")))?;
+    // Parse the document - Purpose: Schema errors exit with code two
+    let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|error| error_model_schema(&format!("{document} is not valid JSON: {error}")))?;
+    // Choose the schema name - Purpose: The option wins, otherwise the shape decides
+    let name = schema_name.map(|given| given.to_string()).or_else(|| schema_registry_detect(&value).map(|found| found.to_string())).ok_or_else(|| error_model_schema("the schema of the document could not be detected, so name it with --schema_name"))?;
+    // Validate the document - Purpose: Any problem exits with code two
+    schema_registry_validate(&name, &value)?;
+    // Return the success line - Purpose: Exit code zero
+    Ok((format!("{{\"schema_name\": \"{name}\", \"valid\": true}}\n"), 0))
 }

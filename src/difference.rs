@@ -1,3 +1,5 @@
+// Import the strict JSON checker - Purpose: Refuse a repeated key before the document is read
+use crate::strict_json_checking::strict_json_checking_check_bytes;
 // Import the serde traits - Purpose: Write the report as JSON
 use serde::{Deserialize, Serialize};
 // Import the alias table - Purpose: Look up drift hints
@@ -204,8 +206,12 @@ pub fn difference_load_side(location: &str, settings: &Settings, services: &Serv
         // Return the side - Purpose: From the single record
         return Ok(difference_side_from_record(&result.records[0]));
     }
+    // Read the document bytes - Purpose: Check them before they are parsed
+    let document_bytes = services.storage.storage_adapter_read_bytes(location)?;
+    // Refuse a repeated key - Purpose: A repeat in a document being compared is a mistake or tampering
+    strict_json_checking_check_bytes(&document_bytes).map_err(|message| error_model_schema(&format!("{location} is not valid JSON: {message}")))?;
     // Read the JSON document - Purpose: Manifests and descriptions
-    let document: serde_json::Value = serde_json::from_slice(&services.storage.storage_adapter_read_bytes(location)?).map_err(|error| error_model_schema(&format!("{location} is not valid JSON: {error}")))?;
+    let document: serde_json::Value = serde_json::from_slice(&document_bytes).map_err(|error| error_model_schema(&format!("{location} is not valid JSON: {error}")))?;
     // Convert to a side - Purpose: Accept the three JSON forms
     difference_side_from_json(&document, location)
 }
