@@ -5,7 +5,7 @@ pub mod canonical_json;
 // Declare the clock module - Purpose: Inject the date so waiver tests never depend on the real day
 pub mod clock;
 // Apply the attribute below to the next item - Purpose: Control how the compiler treats it
-#[cfg(feature = "cloud_common")]
+#[cfg(feature = "cloud_storage")]
 // Declare the cloud storage module - Purpose: Serve gs, s3 and abfss addresses through the storage trait when a cloud feature is built
 pub mod cloud_storage;
 // Apply the attribute below to the next item - Purpose: Control how the compiler treats it
