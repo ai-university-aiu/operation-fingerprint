@@ -22,6 +22,9 @@ use std::sync::Arc;
 // Define the type called StoreOpener - Purpose: Name the store opening function type so signatures stay short
 type StoreOpener = fn(&str) -> Outcome<Arc<dyn ObjectStore>>;
 
+// Define the type called JsonReader - Purpose: Name the second reader function type so signatures stay short
+type JsonReader = fn(&str, &str) -> Option<Vec<u8>>;
+
 // Define the type called Seeder - Purpose: Name the seeding function type so signatures stay short
 type Seeder = fn(&str, &str, &[u8]) -> bool;
 
@@ -43,6 +46,8 @@ struct Platform {
     seed: Option<Seeder>,
     // Field holding the environment pairs - Purpose: The standard variables that point the real program at the emulator
     environment: fn() -> Vec<(String, String)>,
+    // Field holding an optional second reader - Purpose: Read an object back through the look-alike's own JSON interface, independent of the adapter, so a write is proved by two separate paths
+    json_read: Option<JsonReader>,
 }
 
 // Define the structure called EmulatorFactory - Purpose: A store factory that opens real platform stores pointed at an emulator
@@ -66,6 +71,14 @@ fn emulator_enabled(name: &str) -> bool {
 
 // Define a function called http_fetch with a method, a url, headers and a body - Purpose: Send one small request to a local emulator and return the status code and the answer text
 fn http_fetch(method: &str, url: &str, headers: &[String], body: &[u8]) -> (u16, String) {
+    // Fetch the raw bytes - Purpose: One request routine serves both text and binary answers
+    let (code, answer) = http_fetch_bytes(method, url, headers, body);
+    // Return the answer as text - Purpose: Listings and statuses are text
+    (code, String::from_utf8_lossy(&answer).to_string())
+}
+
+// Define a function called http_fetch_bytes with a method, a url, headers and a body - Purpose: Send one small request to a local emulator and return the status code and the exact answer bytes
+fn http_fetch_bytes(method: &str, url: &str, headers: &[String], body: &[u8]) -> (u16, Vec<u8>) {
     // Import the writer trait - Purpose: Feed the body to curl through its standard input so binary bytes survive
     use std::io::Write;
     // Build the arguments - Purpose: Silent, with the status code printed after the answer
@@ -81,11 +94,13 @@ fn http_fetch(method: &str, url: &str, headers: &[String], body: &[u8]) -> (u16,
     // Wait for the answer - Purpose: Collect the text
     let output = child.wait_with_output().unwrap();
     // Split the text - Purpose: The last line is the status code
-    let text = String::from_utf8_lossy(&output.stdout).to_string();
+    let text = output.stdout;
     // Find the last line break - Purpose: Separate answer and code
-    let (answer, code) = text.rsplit_once('\n').unwrap_or(("", "0"));
+    let split = text.iter().rposition(|byte| *byte == b'\n').unwrap_or(0);
+    // Read the code - Purpose: The text after the last line break is the status
+    let code = String::from_utf8_lossy(&text[split..]).trim().parse().unwrap_or(0);
     // Return both - Purpose: Zero means no answer at all
-    (code.trim().parse().unwrap_or(0), answer.to_string())
+    (code, text[..split].to_vec())
 }
 
 // Define a function called http_call with a method, a url, headers and a body - Purpose: The same request when only the status code matters
@@ -165,6 +180,71 @@ fn google_platform() -> Platform {
         seed: Some(|bucket, path, bytes| http_call("POST", &format!("http://127.0.0.1:4443/upload/storage/v1/b/{bucket}/o?uploadType=media&name={}", path.replace('/', "%2F")), &["content-type: application/octet-stream".to_string()], bytes) == 200),
         // Environment - Purpose: The standard emulator variable and nothing else
         environment: || vec![("STORAGE_EMULATOR_HOST".to_string(), "127.0.0.1:4443".to_string())],
+        // Second reader - Purpose: Only the Google testbench case has one
+        json_read: None,
+    }
+}
+
+// Apply the attribute below to the next item - Purpose: Build this helper only with its platform feature
+#[cfg(feature = "google_cloud")]
+// Define a function called testbench_host - Purpose: The address of Google's storage-testbench, from the documented variable GOOGLE_TESTBENCH_HOST, defaulting to the local port 9000 and never a real endpoint
+fn testbench_host() -> String { std::env::var("GOOGLE_TESTBENCH_HOST").unwrap_or_else(|_| "127.0.0.1:9000".to_string()) }
+
+// Apply the attribute below to the next item - Purpose: Build this helper only with its platform feature
+#[cfg(feature = "google_cloud")]
+// Define a function called testbench_purge with a bucket - Purpose: Empty and remove a testbench bucket through its JSON interface, because its XML delete answers 405 and it will not remove a bucket that holds objects
+fn testbench_purge(bucket: &str) {
+    // Name the host - Purpose: Every request goes to the same local address
+    let host = testbench_host();
+    // List the objects - Purpose: Find what to delete
+    let (_, listing) = http_fetch("GET", &format!("http://{host}/storage/v1/b/{bucket}/o"), &[], b"");
+    // Parse the listing - Purpose: The names are in a JSON array
+    let document: serde_json::Value = serde_json::from_str(&listing).unwrap_or(serde_json::Value::Null);
+    // Loop block: for each object, delete it - Purpose: Empty the bucket
+    for item in document.get("items").and_then(|found| found.as_array()).cloned().unwrap_or_default() {
+        // Read the name - Purpose: The delete address uses it
+        let name = item.get("name").and_then(|found| found.as_str()).unwrap_or("").replace('/', "%2F");
+        // Delete it - Purpose: One object
+        http_call("DELETE", &format!("http://{host}/storage/v1/b/{bucket}/o/{name}"), &[], b"");
+    }
+    // Remove the bucket - Purpose: Delete what this test created
+    http_call("DELETE", &format!("http://{host}/storage/v1/b/{bucket}"), &[], b"");
+}
+
+// Apply the attribute below to the next item - Purpose: Build this helper only with its platform feature
+#[cfg(feature = "google_cloud")]
+// Define a function called testbench_json_read with a bucket and a path - Purpose: Read an object back through the testbench's JSON interface, a path that does not touch the adapter
+fn testbench_json_read(bucket: &str, path: &str) -> Option<Vec<u8>> {
+    // Fetch the media - Purpose: alt=media returns the stored bytes
+    let (code, bytes) = http_fetch_bytes("GET", &format!("http://{}/storage/v1/b/{bucket}/o/{}?alt=media", testbench_host(), path.replace('/', "%2F")), &[], b"");
+    // Return the bytes only on success - Purpose: Any other status means the object is not there
+    if code == 200 { Some(bytes) } else { None }
+}
+
+// Apply the attribute below to the next item - Purpose: Build this description only with its platform feature
+#[cfg(feature = "google_cloud")]
+// Define a function called testbench_platform - Purpose: Describe Google's storage-testbench, which accepts the XML-style upload, so every write goes through the real adapter
+fn testbench_platform() -> Platform {
+    // Return the description - Purpose: Hand it to the shared checks
+    Platform {
+        // Name - Purpose: Bucket names
+        name: "testbench",
+        // Port - Purpose: Reachability, read from the host variable
+        port: testbench_host().rsplit(':').next().and_then(|text| text.parse().ok()).unwrap_or(9000),
+        // Opener - Purpose: Same builder helper as the real program, with the emulator convention
+        open: |bucket| operation_fingerprint::platform_google_cloud::platform_google_cloud_open_store_from_builder(operation_fingerprint::platform_google_cloud::platform_google_cloud_apply_emulator(object_store::gcp::GoogleCloudStorageBuilder::new(), &testbench_host()), bucket),
+        // Creator - Purpose: Buckets are made through the JSON interface
+        create: |bucket| http_call("POST", &format!("http://{}/storage/v1/b", testbench_host()), &["content-type: application/json".to_string()], format!("{{\"name\":\"{bucket}\"}}").as_bytes()) == 200,
+        // Remover - Purpose: Clean up through the JSON interface
+        delete: testbench_purge,
+        // Address - Purpose: gs form
+        address: |bucket, path| format!("gs://{bucket}/{path}"),
+        // Seeding - Purpose: None, because the adapter's own write is the thing under test
+        seed: None,
+        // Environment - Purpose: The standard emulator variable and nothing else
+        environment: || vec![("STORAGE_EMULATOR_HOST".to_string(), testbench_host())],
+        // Second reader - Purpose: The JSON interface
+        json_read: Some(testbench_json_read),
     }
 }
 
@@ -190,6 +270,8 @@ fn amazon_platform() -> Platform {
         seed: None,
         // Environment - Purpose: The standard variables, with dummy keys
         environment: || [("AWS_ENDPOINT", "http://127.0.0.1:5001"), ("AWS_ALLOW_HTTP", "true"), ("AWS_REGION", "us-east-1"), ("AWS_ACCESS_KEY_ID", "dummy"), ("AWS_SECRET_ACCESS_KEY", "dummy")].iter().map(|(key, value)| (key.to_string(), value.to_string())).collect(),
+        // Second reader - Purpose: Only the Google testbench case has one
+        json_read: None,
     }
 }
 
@@ -215,6 +297,8 @@ fn azure_platform() -> Platform {
         seed: None,
         // Environment - Purpose: The standard emulator variable of the library
         environment: || vec![("AZURE_STORAGE_USE_EMULATOR".to_string(), "true".to_string())],
+        // Second reader - Purpose: Only the Google testbench case has one
+        json_read: None,
     }
 }
 
@@ -251,7 +335,21 @@ impl Site<'_> {
         // Conditional block: seeded platforms use their own interface - Purpose: The adapter write is then tested separately and its refusal recorded
         if let Some(seed) = self.platform.seed { assert!(seed(self.bucket, path, bytes), "seeding {path} failed"); return; }
         // Write through the adapter - Purpose: The real write path
-        self.adapter.storage_adapter_write_bytes(&self.at(path), bytes).unwrap();
+        self.write_through_adapter(path, bytes);
+    }
+    // Define a function called write_through_adapter with a path and bytes - Purpose: Write through the real adapter, and where the look-alike has a second reader accept only the one known limit that the bytes arrive although the answer lacks the version tag, proving the arrival through the second reader
+    fn write_through_adapter(&self, path: &str, bytes: &[u8]) {
+        // Write - Purpose: The call under test
+        let result = self.adapter.storage_adapter_write_bytes(&self.at(path), bytes);
+        // Conditional block: a failure is tolerated only on a look-alike with a second reader, and only if the bytes arrived - Purpose: Never hide a real failure
+        if let Err(error) = result {
+            // Find the second reader - Purpose: Without one, the failure is real
+            let json_read = self.platform.json_read.unwrap_or_else(|| panic!("the adapter write of {path} failed: {}", error.message));
+            // Check the arrival - Purpose: The stored bytes must equal the written bytes exactly
+            assert_eq!(json_read(self.bucket, path).as_deref(), Some(bytes), "the adapter write of {path} failed and the bytes did not arrive: {}", error.message);
+            // Check the exit code - Purpose: Even the tolerated case is a clean exit code three, never a crash
+            assert_eq!(error_model_exit_code(error.kind), 3);
+        }
     }
 }
 
@@ -415,6 +513,111 @@ fn check_adapter_write(site: &Site) {
     println!("ok: adapter write read back byte for byte");
 }
 
+// Define a function called check_testbench with a platform - Purpose: The adapter's real write against Google's storage-testbench, proved by reading the stored bytes through the JSON interface, with every limit of this emulator recorded and nothing hidden
+fn check_testbench(platform: &Platform) {
+    // Check the emulator answers - Purpose: Say plainly when it does not
+    let json_read = platform.json_read.expect("the testbench platform has a JSON reader");
+    // Name the bucket - Purpose: Unique among the builders sharing the emulators
+    let name = format!("operation-fingerprint-{}-{}", platform.name, std::process::id());
+    // Create the bucket - Purpose: Emulators start empty
+    assert!((platform.create)(&name), "the bucket {name} could not be created");
+    // Arrange cleanup - Purpose: Runs even when a check panics
+    let bucket = Bucket { platform, name };
+    // Build the adapter - Purpose: The real adapter over a real platform store
+    let adapter = CloudStorage::cloud_storage_new(Box::new(EmulatorFactory { open: platform.open })).unwrap();
+    // Bundle the pieces - Purpose: Helpers take one argument
+    let site = Site { platform, adapter: &adapter, bucket: &bucket.name };
+    // Define a short address helper - Purpose: Keep the checks readable
+    let at = |path: &str| site.at(path);
+    // Write small bytes through the adapter - Purpose: The real write path
+    site.write_through_adapter("direct/written.bin", b"direct write");
+    // Read them through the second path - Purpose: Independent of the adapter
+    assert_eq!(json_read(&bucket.name, "direct/written.bin").as_deref(), Some(&b"direct write"[..]), "the JSON interface saw different bytes");
+    // Build every byte value - Purpose: Binary safety through the write path
+    let bytes: Vec<u8> = (0..70_000u32).map(|number| (number % 256) as u8).collect();
+    // Write them through the adapter - Purpose: A larger object than the small one
+    site.write_through_adapter("direct/binary.bin", &bytes);
+    // Compare through the second path - Purpose: The store holds exactly these bytes
+    assert_eq!(json_read(&bucket.name, "direct/binary.bin"), Some(bytes.clone()));
+    // Say it passed - Purpose: The test log names every check
+    println!("ok: adapter write stored the exact bytes, confirmed through the JSON interface");
+    // Open the bare store - Purpose: Learn the exact reason when the adapter reports a failure although the bytes arrived
+    let store = (platform.open)(&bucket.name).unwrap();
+    // Build a runtime - Purpose: The store is asynchronous
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    // Put through the bare store - Purpose: The same request the adapter sends
+    let direct = runtime.block_on(store.put(&object_store::path::Path::from("direct/bare.bin"), b"bare".to_vec().into()));
+    // Conditional block: record the outcome - Purpose: Say exactly what the limit is
+    match direct {
+        // Arm for success - Purpose: The look-alike answered completely
+        Ok(_) => println!("ok: the bare store write was answered with a version tag"),
+        // Arm for the known limit - Purpose: The bytes arrive but the answer lacks the version tag the client requires
+        Err(error) => { assert!(format!("{error:?}").contains("MissingEtag"), "unexpected failure: {error:?}"); assert_eq!(json_read(&bucket.name, "direct/bare.bin").as_deref(), Some(&b"bare"[..])); println!("limit: this emulator stores the XML-style upload but answers without the ETag header that real Google sends, so the client reports MissingEtag and the adapter exits with code 3 although the bytes arrived"); }
+    }
+    // Overwrite an object - Purpose: The second write replaces the first, as a real store does
+    site.write_through_adapter("direct/written.bin", b"second");
+    // Compare through the second path - Purpose: The stored bytes are the new ones
+    assert_eq!(json_read(&bucket.name, "direct/written.bin").as_deref(), Some(&b"second"[..]));
+    // Write a large object - Purpose: The adapter sends one request of any size, so confirm a 12 MiB body arrives whole
+    let large: Vec<u8> = (0..12 * 1024 * 1024u32).map(|number| (number % 253) as u8).collect();
+    // Write it - Purpose: The call under test
+    site.write_through_adapter("direct/large.bin", &large);
+    // Compare through the second path - Purpose: Same length and same bytes
+    assert!(json_read(&bucket.name, "direct/large.bin").is_some_and(|found| found == large), "the 12 MiB object differs");
+    // Say it passed - Purpose: The test log names every check
+    println!("ok: overwrite and a 12 MiB adapter write stored the exact bytes");
+    // Write every example input through the adapter - Purpose: The inputs the headline commands would read
+    for (name, data) in conformance_files() {
+        // Write one - Purpose: The real write path
+        site.write_through_adapter(&format!("inputs/{name}"), &data);
+        // Compare with the local file - Purpose: The bytes in the store equal the local file byte for byte
+        assert_eq!(json_read(&bucket.name, &format!("inputs/{name}")), Some(data), "the stored bytes of {name} differ from the local file");
+    }
+    // Say it passed - Purpose: The test log names every check
+    println!("ok: every example input written by the adapter equals the local file byte for byte");
+    // Read back through the adapter - Purpose: Record whether this emulator lets the adapter read what the adapter wrote
+    match adapter.storage_adapter_read_bytes(&at("direct/binary.bin")) {
+        // Arm for success - Purpose: Compare the bytes
+        Ok(found) => { assert_eq!(found, bytes); println!("ok: adapter read back byte for byte"); }
+        // Arm for the known limit - Purpose: The XML-style read answers without the ETag and last-modified headers the client requires
+        Err(error) => {
+            // Check the code - Purpose: A clean exit code three
+            assert_eq!(error_model_exit_code(error.kind), 3);
+            // Find the exact reason through the bare store - Purpose: Prove the cause rather than guess it
+            let reason = runtime.block_on(async { store.get(&object_store::path::Path::from("direct/binary.bin")).await.map(|_| ()) }).unwrap_err();
+            // Check the reason - Purpose: Only the two missing headers are accepted as the cause
+            assert!(format!("{reason:?}").contains("MissingLastModified") || format!("{reason:?}").contains("MissingEtag"), "unexpected failure: {reason:?}");
+            // Say what happened - Purpose: The test log names the limit
+            println!("limit: this emulator's XML-style read lacks the ETag and Last-Modified headers real Google sends, so the adapter cannot read, size or test existence of an object here (exit code 3)");
+        }
+    }
+    // List through the adapter - Purpose: Record whether this emulator answers the XML-style listing
+    match adapter.storage_adapter_list(&at("inputs"), &[]) {
+        // Arm for success - Purpose: Compare with the names written
+        Ok(listed) => { assert_eq!(listed.len(), conformance_files().len()); println!("ok: adapter listing complete"); }
+        // Arm for the known limit - Purpose: The XML-style listing answers 404 here
+        Err(error) => { assert_eq!(error_model_exit_code(error.kind), 3); println!("limit: this emulator does not implement the XML-style listing the client uses (404), so the adapter cannot list here (exit code 3)"); }
+    }
+    // Run the headline command on the adapter-written inputs - Purpose: The same scan as the local one when the emulator allows it
+    let (code, output) = run_with(&adapter, &["scan_repository", &at("inputs"), "--log_level", "error", "--current_date", "2026-12-23"]);
+    // Run the local scan - Purpose: The reference output
+    let (local_code, local_output) = run_with(&LocalStorage, &["scan_repository", "conformance/inputs", "--log_level", "error", "--current_date", "2026-12-23"]);
+    // Conditional block: equal or the documented limit - Purpose: Never claim a pass that did not happen
+    if code == 0 {
+        // Compare modulo the location text - Purpose: Same findings
+        assert!(code == local_code && comparable_scan(&output.replace(&at("inputs"), "conformance/inputs")) == comparable_scan(&local_output));
+        // Say it passed - Purpose: The test log names every check
+        println!("ok: scan of adapter-written inputs equals the local result");
+    }
+    // Conditional block: the documented limit - Purpose: Otherwise the scan must end cleanly with exit code three
+    if code != 0 {
+        // Check the code - Purpose: A clean exit code three
+        assert_eq!(code, 3);
+        // Say what happened - Purpose: The test log names the limit
+        println!("limit: the scan of adapter-written inputs cannot run on this emulator because its listing and reads are not usable by the client (exit code 3); the same scan is proved on fake-gcs-server");
+    }
+}
+
 // Define a function called check_platform with a platform - Purpose: Run every check against one emulator with its own unique bucket
 fn check_platform(platform: &Platform) {
     // Check that the emulator answers - Purpose: Say plainly when it does not
@@ -447,6 +650,22 @@ fn check_platform(platform: &Platform) {
 #[test]
 // Define the test - Purpose: Every check against the Google Cloud Storage look-alike, fake-gcs-server
 fn test_google_cloud_emulator() { if emulator_enabled("google_cloud") { check_platform(&google_platform()); } }
+
+// Apply the attribute below to the next item - Purpose: Build this test only with its platform feature
+#[cfg(feature = "google_cloud")]
+// Mark as a test - Purpose: Run under the test harness
+#[test]
+// Define the test - Purpose: Every check, including the adapter's real write, against Google's storage-testbench
+fn test_google_cloud_testbench() {
+    // Conditional block: stop unless the tests are switched on - Purpose: Keep cargo test hermetic
+    if !emulator_enabled("google_cloud_testbench") { return; }
+    // Name the host - Purpose: From GOOGLE_TESTBENCH_HOST, never a real endpoint
+    let host = testbench_host();
+    // Conditional block: stop with a printed note when nothing answers - Purpose: A missing testbench is a skip, not a failure
+    if std::net::TcpStream::connect(host.as_str()).is_err() { println!("SKIPPED google_cloud_testbench: nothing answers at {host}; start storage-testbench there to run this test"); return; }
+    // Run every check - Purpose: The write path is real here
+    check_testbench(&testbench_platform());
+}
 
 // Apply the attribute below to the next item - Purpose: Build this test only with its platform feature
 #[cfg(feature = "amazon_web_services")]

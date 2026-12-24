@@ -1,0 +1,230 @@
+6_Completion_v7.txt
+Repository: operation-fingerprint - Version 7 - 2026-12-23
+
+COMPLETION
+
+This document reports the honest status of operation-fingerprint at version 0.1.0, and it reports only what was run.
+
+TERMS USED IN THIS DOCUMENT
+
+• A regression run is a repeat run of the tests to see whether anything that used to work has stopped working.
+
+• A compatibility matrix is a table that states, for each platform and each feature, whether the feature has been tested there.
+
+• An emulator is a program that imitates a cloud service on the local computer so that code can be tested without a cloud account.
+
+• NOT BUILT means that the item was planned and is absent from this version.
+
+WHAT EXISTS TODAY
+
+• A Rust crate named operation_fingerprint with a library and a command line program.
+
+• The commands hash, diff, scan_repository, validate_manifest and list_aliases.
+
+• Input from Python files, structured query language (SQL) files, ONNX graph files and TensorFlow graph files, with the last two read by a hand-written protocol buffer reader and not by any ONNX or TensorFlow software.
+
+• A starter alias table of 24 entries in alias_tables, covering eight operation types, and 11 published schemas in schemas.
+
+• Output formats json and text for every command, and dot and sarif for scans.
+
+• Waivers from source comments and from a waiver file, with expiry rules and an injected clock.
+
+• A conformance suite of 26 cases in conformance, with a test that replays it byte for byte.
+
+• Optional cloud storage adapters for gs, s3 and abfss addresses, behind the feature flags google_cloud, amazon_web_services and microsoft_azure, built on the object_store crate, and absent from the default build, which gains no dependency.
+
+HOW IT WAS TESTED
+
+• The command cargo test with the default features ran 34 tests and all 34 passed, made of 14 Chicago style tests, 6 London style tests, 5 property tests, 3 input and schema tests, 4 location parsing tests, and 1 conformance replay of 26 cases, which passed unchanged.
+
+• The command cargo test --all-features ran 54 tests and all 54 passed, which are those 34 plus 16 cloud storage tests plus 4 emulator tests.
+
+• The 16 cloud storage tests use a simulated store held in memory and a hand-written recording fake, and no test made any network call or read any real credential.
+
+• The 4 emulator tests are skipped with a printed note unless EMULATOR_TESTS is set to 1, so the 54 passing tests of a plain run include 4 that did nothing but print SKIPPED.
+
+• The command EMULATOR_TESTS=1 cargo test --all-features ran the same 54 tests and all 54 passed, and this time the 4 emulator tests did their real work against moto 5.2.7 for Amazon, fake-gcs-server 1.56.1 and storage-testbench commit 34353fb for Google, and Azurite 3.38.0 for Azure, all running on 127.0.0.1 and using only dummy keys, the public development account of Azurite, and no credential at all for Google.
+
+• Each emulator test passed on its own platform with these checks: write then read back byte for byte, existence of an object, of a folder and of an absent name, sorted listing, a missing object giving exit code 3, an oversized object of 1500000 bytes refused from its size with the file_too_large warning, the scan_repository command in process and through the real program giving the same result as the local scan except for the location text, the hash command through the real program giving the same output as the local hash except for the location text, and a missing object through the real program giving exit code 3.
+
+• On the Google emulator the write check recorded a limit instead of a success: the adapter write is refused with exit code 3, because fake-gcs-server 1.56.1 refuses the upload the object_store crate sends, and the example objects were put in place through the emulator's own JSON upload interface.
+
+• The new Google test, test_google_cloud_testbench, wrote through the adapter to Google's storage-testbench and proved the stored bytes by reading them back through the testbench's own JSON interface, for a small object, a binary object of 70000 bytes, an overwrite, a 12 MiB object and all example inputs, each equal to the local bytes, and it recorded four limits of that emulator: its upload answer has no ETag so the adapter reports exit code 3 although the bytes arrived, its download and size answers lack ETag and Last-Modified so the adapter cannot read, size or test existence there, it has no XML-style listing, and so the scan command could not be run on inputs the adapter wrote.
+
+• The test is skipped with a printed note when EMULATOR_TESTS is not 1 and when nothing answers at GOOGLE_TESTBENCH_HOST (default 127.0.0.1:9000), and a run with the variable pointed at a closed port was seen to skip.
+
+• The emulator tests made no call to any real cloud, and the real program in them was started with an empty environment plus only the standard emulator variables.
+
+• The commands cargo build --release and cargo build --release --all-features both finished without errors.
+
+• The command cargo clippy --all-targets --all-features reported 0 warnings, and so did cargo clippy --all-targets with the default features.
+
+• The release program built with all features was run on a local file and reproduced the recorded conformance output byte for byte, and was run on two bad cloud addresses, which it refused with exit code 3 before any network use.
+
+• The English Readable Code checker reported 0 violations over every Rust file in src and tests.
+
+• This was one full run of the whole suite on one machine, and it is not a ten percent mini-regression.
+
+• The release program was run by hand on the files in conformance/inputs and its output is shown in the Demonstration document.
+
+• The cloud tests are simulated tests and emulator tests only, and they do not show that any real cloud works.
+
+WHAT IS NOT BUILT
+
+• The serve command and its REST service, which return exit code 2 and a not built message.
+
+• Real-cloud operation: the adapters are built and run against free open source emulators, but no test has ever contacted Google Cloud, Amazon Web Services or Microsoft Azure, so every real-cloud behavior is untested.
+
+• In the default build a cloud address still returns exit code 3 and a message that names the three feature flags.
+
+• The secret_store adapter.
+
+• The thin libraries for other languages.
+
+• Observability tracing and metrics beyond one JSON log line and one summary line.
+
+• The run-time limit option.
+
+• Tests on four platforms, meaning tests against the real clouds and on other operating systems.
+
+• A software bill of materials and release signatures.
+
+KNOWN LIMITS
+
+• Only Python files with valid syntax are read, and one syntax error loses the whole file. Python 2 text is refused.
+
+• Only single-statistic patterns are recognized without an alias table entry, namely z-score and min-max scaling.
+
+• A function is summarized by its primary recognized call, so extra code beside it is ignored.
+
+• The method form of standard deviation with no ddof argument is recorded as unspecified.
+
+• The ONNX and TensorFlow readers were tested only on small files made by a test-side encoder and not on real exported models.
+
+• The summary line on standard error reports files_scanned as 0 for the hash command, because that counter is not wired in for it.
+
+• Clippy now reports no warnings, because the seven style warnings of the earlier version were fixed.
+
+• The scan time of 0.27 seconds for 1000 files is one measurement, and it was not repeated for this change.
+
+• Small files read for configuration, waivers and baselines are not size-checked before they are read from a cloud address, and only the files being fingerprinted are asked about their size first.
+
+• The emulators are look-alikes, so passing against them does not show that a real service behaves the same, and each emulator has its own limit, which the matrix below names.
+
+• The adapter was written against the documented behavior of the object_store crate and checked against its in-memory store, so differences in real services, such as the rules for listing, permission errors and the Azure blob and data lake interfaces, may appear on first real use.
+
+• The identifier of a finding is now a hash of the locations of its members taken below the scan root, so the same files scanned under a local path, under a differently named folder, or under a cloud address give the same finding identifiers in the same list order. This was fixed in version five, and it is checked by the test test_finding_identifiers_do_not_depend_on_the_scan_root.
+
+• The version stays 0.1.0 because the program stamps its version into every manifest, and a new version would change the bytes of recorded conformance output.
+
+• The default similarity method is minhash, and the method both is available.
+
+COMPATIBILITY MATRIX
+
+• Linux on the build machine: built and tested as described above.
+
+• Other Linux distributions: untested.
+
+• macOS: untested.
+
+• Windows: untested.
+
+• Open source storage: local disk only, tested.
+
+• Google Cloud (gs addresses, feature google_cloud): adapter BUILT, reading, size, listing, missing object and both headline commands tested against the free open source emulator fake-gcs-server 1.56.1, and the adapter write tested against the free open source emulator storage-testbench (Apache-2.0, commit 34353fb) with its limits, real Google tests NOT RUN (untested).
+
+◦ Limit of fake-gcs-server: it refuses the upload and delete that the adapter sends (status 400, invalid uploadType), so writing through it is refused with exit code 3.
+
+◦ Limits of storage-testbench: the bytes of an adapter write arrive and equal the local bytes, but the adapter reports exit code 3 because the upload answer has no ETag; the adapter cannot read, size, test existence or list there because the answers lack ETag and Last-Modified and the XML-style listing is not implemented; so write then read through the adapter on one emulator was never achieved.
+
+◦ Real Google was never contacted, so whether real Google answers with the headers the client needs is unmeasured here, and it is expected, not shown.
+
+• Amazon Web Services (s3 addresses, feature amazon_web_services): adapter BUILT, tested against the free open source emulator moto 5.2.7 (all checks passed, including writing), real-cloud tests NOT RUN (untested).
+
+◦ Limit of the emulator: it is a look-alike, so real permission rules, throttling and very large listings are untested.
+
+• Microsoft Azure (abfss addresses, feature microsoft_azure): adapter BUILT, tested against the free open source emulator Azurite 3.38.0 through the blob endpoint and the library's emulator setting (all checks passed, including writing), real-cloud tests NOT RUN (untested).
+
+◦ Limit of the emulator: it offers the blob endpoint only and not the data lake (dfs) endpoint, so hierarchical namespace behavior is untested.
+
+• No platform is claimed as supported or tested against its real cloud.
+
+NEXT WORK
+
+• Wire the counters of the summary line.
+
+• Test the graph readers on real exported models.
+
+• Test write then read through the adapter on one emulator that sends ETag and Last-Modified and lists, or against a real bucket.
+
+• Test the cloud adapters against a real bucket or container on each platform, using accounts of the owner.
+
+• Build the serve command.
+
+• Run the suite on macOS and Windows.
+
+CHANGES IN VERSION THREE
+
+• The scan_repository command and the diff command now report one shared similarity score for a pair, so the two commands can no longer disagree.
+
+• Two operations of the same operation type are scored by the share of agreeing description items, and operations of different types are scored by their sketches.
+
+• The earlier version scored a pair in a scan by its sketches only, so the sample and population z-scores scored 1 in a scan and 0.875 in a diff, and the scan now reports 0.875.
+
+• One new test, test_scan_and_diff_scores_agree, captures the defect, and seven scan cases of the conformance suite were recorded again because their near duplicate scores changed.
+
+• The seven Clippy style warnings were fixed in the same change.
+
+• The Pseudocode document gained the function difference_pair_score and is now at version three.
+
+CHANGES IN VERSION FOUR
+
+• The cloud storage adapters were built behind three feature flags, and the default build is unchanged and has no new dependency, except that the tests use the async-trait crate as a test-only helper.
+
+• The module location now splits an address into a platform, a container, an account and a path, drops trailing slashes and refuses empty and dotted segments.
+
+• The trait storage_adapter gained a size method, and the fingerprinting step asks it first so that an oversized cloud object is refused without being read.
+
+• The program uses the cloud adapter only when a cloud feature is built.
+
+• Four location parsing tests and fifteen cloud storage tests were added, and the 26 conformance cases pass unchanged.
+
+• The version stays 0.1.0 because moving to 0.2.0 would change the recorded conformance bytes, which carry the tool version.
+
+• The Pseudocode document gained the size check and the cloud address section and is now at version four.
+
+CHANGES IN VERSION FIVE
+
+• The identifier and the list order of a finding no longer depend on how the scan root is written, which fixes a difference between a local scan and a cloud scan that earlier versions had treated as design.
+
+• One new test, test_finding_identifiers_do_not_depend_on_the_scan_root, scans two copies of the example files under different root names, and it was shown to fail before the fix and to pass after it.
+
+• Three scan conformance cases were recorded again because their finding identifiers changed, and the other 23 cases are unchanged.
+
+• The cargo test command now runs 34 tests by default and 49 with all cloud features, and all of them pass.
+
+CHANGES IN VERSION SIX
+
+• Three emulator tests were added in the file emulator_storage, one per platform, and they are skipped unless EMULATOR_TESTS is set to 1.
+
+• The Google adapter now honors the standard emulator variable STORAGE_EMULATOR_HOST, which was a defect because the adapter could not otherwise be pointed at a local look-alike, and it is covered by the new unit test test_google_emulator_convention.
+
+• The crate base64 was added as a test-only dependency to sign the container requests that Azurite needs, and the default build gained nothing.
+
+• The cargo test command runs 34 tests by default and 53 with all cloud features, and all of them pass, and the same 53 pass with EMULATOR_TESTS set to 1.
+
+• The version stays 0.1.0, and no conformance output changed.
+
+CHANGES IN VERSION SEVEN
+
+• One emulator test was added, test_google_cloud_testbench in the file emulator_storage, which writes through the adapter to Google's storage-testbench and proves the stored bytes through the testbench's JSON interface, and records the testbench's limits.
+
+• A defect was found and fixed: the Google adapter could not write to a credential-free emulator, because the object_store upload request asks for a credential even when signing is skipped and then searched the network for one. The emulator setting now supplies a fixed placeholder credential that is not a secret, and only when the emulator host is set, and the test failed before the change and passed after it.
+
+• The test uses the documented variable GOOGLE_TESTBENCH_HOST, which defaults to 127.0.0.1:9000, and skips with a printed note when it is not enabled or does not answer.
+
+• The cargo test command runs 34 tests by default and 54 with all cloud features, and all of them pass, and the same 54 pass with EMULATOR_TESTS set to 1.
+
+• Clippy reports 0 warnings, the English Readable Code checker reports 0 violations on every Rust file in src and tests, and cargo build --release finished both with the default features and with all features.
+
+• The version stays 0.1.0, and no conformance output changed.
