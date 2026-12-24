@@ -1,0 +1,230 @@
+4_Architecture_v2.txt
+Repository: operation-fingerprint - Version 2 - 2026-12-23
+
+ARCHITECTURE
+
+This document designs the internal structure of operation-fingerprint, which is the skeleton that the Specification requirements will be built on.
+
+TERMS USED IN THIS DOCUMENT
+
+• A crate is Rust's word for a package of code.
+
+• A module is a named part of a crate, and in this design each module hides one hard or changeable decision behind a small, stable interface, an idea called information hiding.
+
+• A trait is a Rust promise that a piece of code offers a stated set of functions, and it is how this design lets one platform be swapped for another.
+
+• A feature flag is a switch chosen when the program is built that includes or leaves out an optional part of the code.
+
+• An adapter is a thin piece of code that translates between the tool's own stable interface and one platform's services.
+
+• A syntax tree is the tree of nested pieces that a parser builds from code or from a graph file.
+
+CRATE LAYOUT
+
+The repository holds one crate named operation_fingerprint, and that crate builds one library and one command-line program.
+
+• src/lib.rs is the library root, and it publishes the public interface that other Rust code and the thin libraries rely on.
+
+• src/main.rs is the command-line program, and it only reads the arguments, calls the library function command_line_run, and exits with the code it returns.
+
+• schemas holds the published JavaScript Object Notation (JSON) schemas, one for each document type in the Specification.
+
+• alias_tables holds the starter alias table as plain JSON data that is read at run time and never compiled in as code.
+
+• conformance holds the shared example inputs and expected outputs that govern the core and every library.
+
+• libraries holds the thin wrappers for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
+
+MODULE LIST
+
+Every module name is lowercase snake_case of whole words, and every function begins with its module's full name.
+
+• command_line hides how arguments become settings and how results become exit codes.
+
+• configuration hides how defaults, files, and options are merged, in a fixed order.
+
+• error_model hides the error types and their mapping to exit codes and web statuses.
+
+• location hides how a text such as gs://bucket/path, s3://bucket/path, abfss://container/path, or a local path is parsed into a platform and a path.
+
+• storage_adapter holds the trait for reading, writing, listing, and testing for the existence of files.
+
+• secret_store holds the trait for reading a named secret.
+
+• platform_adapter holds the four platform implementations of the two traits above and the continuous integration reporters.
+
+• operation_description hides the exact fields of the canonical description and their sorted order.
+
+• alias_table hides the data file that maps equivalent library calls to one operation_type.
+
+• python_parser, structured_query_parser, tensorflow_graph_parser, and onnx_graph_parser each hide one input language, and each turns bytes into the common syntax tree.
+
+• normalization hides renaming, commutative ordering, and constant canonicalization.
+
+• pattern_recognizer hides the built-in patterns that recognize hand-written arithmetic such as a z-score.
+
+• canonical_json hides the exact rules of key order, spacing, and number text that make hashes stable.
+
+• hashing hides the Secure Hash Algorithm 256-bit (SHA-256) code and the structural tree hash.
+
+• similarity hides MinHash and SimHash, which are two methods that squeeze a set of features into a short sketch whose agreement estimates similarity, together with the fixed seeds, and candidate search by bands.
+
+• matching hides the classification of pairs and the building of clusters.
+
+• difference hides the comparison of two canonical descriptions and the drift explanations.
+
+• waiver hides the reading of waivers from files and source comments and the rules for validity and expiry.
+
+• fingerprinting hides the pipeline that turns one file into fingerprint records and warnings.
+
+• repository_scanner hides the walk over a folder, the comparison against a baseline, and the gate decision.
+
+• report_writer hides every output format, namely JSON, the DOT graph description language, the Static Analysis Results Interchange Format (SARIF), and terminal text.
+
+• schema_registry hides the embedded schemas and the validation of documents against them.
+
+• rest_interface hides the web service and its routes.
+
+• observability hides logging, counters, and tracing.
+
+• public_interface holds the small set of functions that the thin libraries and other Rust code may call.
+
+DATA FLOW
+
+• A location arrives from the command line or a web request, and the location module decides which platform adapter reads it.
+
+• The storage adapter returns bytes, and the fingerprinting module chooses a language by file name and content.
+
+• The chosen parser returns operation candidates, each with a syntax tree, and the parser never decides meaning.
+
+• The normalization module renames identifiers, sorts commutative operands, resolves aliases through the alias table, and canonicalizes constants, producing an operation_description.
+
+• The hashing module computes the specification_hash from the canonical JSON and the syntax_tree_hash from the tree, and the similarity module computes the similarity_vector.
+
+• The waiver module marks waived records, and the fingerprinting module returns records and warnings sorted for stable output.
+
+• For a scan, the repository_scanner module collects all records, asks similarity for candidate pairs, asks matching to classify them, and builds findings.
+
+• The report_writer module writes the chosen format, and the command_line module turns findings into an exit code.
+
+STORAGE ADAPTER DESIGN
+
+• The storage_adapter trait offers storage_adapter_read_bytes, storage_adapter_write_bytes, storage_adapter_list, and storage_adapter_exists, and the core calls only these.
+
+• The local filesystem implementation is always built in, so the open source software path needs nothing else.
+
+• The Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage implementations are optional parts chosen by feature flags named google_cloud, amazon_web_services, and microsoft_azure.
+
+• The three platform flags all switch on one shared base feature, and its real name is cloud_storage, which brings in the object storage crate, the small asynchronous runtime that drives it, and the futures helper crate, and the default build enables none of them.
+
+• Each cloud implementation uses the standard credential search of its own platform, such as environment variables, a credentials file, or an attached service identity, and the core never sees a credential.
+
+• An implementation may use an open-source object storage crate or the platform's documented web interface, and the choice is recorded in the Refinement document, but no vendor software development kit (SDK), which is the code library a vendor supplies for its services, is ever referenced from the core.
+
+• A fake in-memory implementation exists for tests, and it is how the London style tests isolate the core from real storage.
+
+PLATFORM ADAPTER DESIGN
+
+• The secret_store trait offers secret_store_read_secret, and its implementations read environment variables, Google Secret Manager, Amazon Web Services (AWS) Secrets Manager, and Azure Key Vault, chosen by the form of the secret reference.
+
+• Continuous integration reporters write annotations in the dialect of GitHub Actions, Google Cloud Build, AWS CodeBuild, and Azure Pipelines, and all of them are generated from the same findings.
+
+• Decisions, hashes, and reports never depend on which adapter is in use, which is how the same input gives the same output on every platform.
+
+• Adding or fixing one platform changes only its file in the platform_adapter module and never the core.
+
+THE REPRESENTATIONAL STATE TRANSFER INTERFACE
+
+• The rest_interface module is built on a small open-source web server crate, and it is compiled in only when the serve feature is chosen.
+
+• Every route parses its request into the same settings structure that the command line uses and calls the same public_interface function, so the two cannot disagree.
+
+• The service listens on the local machine by default, requires a bearer token to listen elsewhere, and reads that token through the secret_store trait.
+
+• Errors are returned as an error_response document, and the mapping from error kinds to web statuses lives only in the error_model module.
+
+ERROR MODEL
+
+• The error_model module defines the kinds configuration_error, schema_error, input_error, location_error, and internal_error, each with a message and details.
+
+• configuration_error and schema_error map to exit code two, input_error and location_error map to exit code three, and internal_error maps to exit code four.
+
+• A finding or a failed gate is a normal result and maps to exit code one, and it is never treated as an error.
+
+• Warnings are data in the output and never abort a run.
+
+• An internal_error never prints a stack trace by default, and it prints a short message and a way to get a detailed log.
+
+SECURITY
+
+• Analyzed code and graphs are parsed only, and nothing is run, imported, or evaluated, which makes hostile input safe to read.
+
+• Limits on file size, tree depth, node count, and run time stop decompression-bomb and deep-nesting attacks, and a limit hit becomes a warning for that operation.
+
+• Paths are resolved inside the scan root, and a symbolic link that leaves the root is not followed.
+
+• No secret is written to a log, a manifest, or an error message.
+
+• The released program is built from a locked set of dependencies, checked against a public list of known vulnerable crates, and published with a list of its parts in the Software Package Data Exchange (SPDX) format and a signature made with Ed25519.
+
+OBSERVABILITY
+
+• Logs are written to standard error as one JSON object per line, with a level, a time, a module name, and a message.
+
+• Counters record files_scanned, operations_fingerprinted, warnings_emitted, findings_reported, and run_duration_milliseconds, and the serve command shows them in the Prometheus text format at the metrics route.
+
+• Optional tracing in the OpenTelemetry format is behind a feature flag, and the core calls only the observability module.
+
+• Every run ends with one summary line that states the counts and the exit code.
+
+THE THIN LIBRARIES
+
+• Each official library is a small package that starts the operation_fingerprint program with the option --output_format json, or calls the web service, and parses the answer into typed objects generated from the published schemas.
+
+• Each library exposes fingerprint_file and compare_intermediate_representations, and the name of its package plays the role that a module name plays in the Rust core.
+
+• A library contains no normalization, hashing, or matching logic, so no second copy of the logic can drift.
+
+• A library finds the program on the search path, or in a folder the user names, and reports a clear error with exit code three when it is missing.
+
+• Each library is tested against the shared conformance suite, and it may claim a language as supported only after passing the whole suite.
+
+TECHNOLOGY CHOICES AND REASONS
+
+• Rust is the core language because it compiles to one self-contained program with no runtime to install and is fast and memory safe, as the Owner decided.
+
+• JSON is the data format because every language reads it and the schemas can be machine checked.
+
+• SHA-256 is the hash because it is standard, widely implemented, and collision resistant.
+
+• MinHash and SimHash are the similarity methods because they are simple, fixed, explainable, and quick to compare.
+
+• Protocol buffer decoding is done with a Rust crate that needs neither TensorFlow nor any Open Neural Network Exchange (ONNX) software, so the open source software path stays small.
+
+CODE QUALITY RULES THAT SHAPE THE DESIGN
+
+• Every file stays at five hundred lines or fewer, and every function at fifty lines or fewer, which is why the module list is so fine-grained.
+
+• Every comment in the Rust code follows the English Readable Code specification, with the Purpose clause on every function, block, and line.
+
+• Every input is validated before it is trusted, and no secret is written into code.
+
+FIT TO THE TEAM AND ARCHITECTURE REFLECTION
+
+Conway's Law says that a system copies the communication structure of the team that builds it, and a small team is matched by one crate with a clean module list.
+
+One crate was chosen over several because the six tools are independent and this tool is small, so splitting it would add ceremony without adding safety.
+
+A plug-in system for new input languages was considered and rejected for version 0.1.0, because each new parser must be tested before it is claimed, and a plug-in would hide that rule.
+
+The alias table is data and not code so that a team can add a library without a new release, and that was chosen over built-in rules.
+
+CHANGES IN VERSION TWO
+
+• The shared base feature of the cloud adapters is named cloud_storage, and this version of the Architecture states that name, which the first version did not.
+
+• The feature was called cloud_common in the code before this version, and it was renamed to cloud_storage so that the name says what the feature is for, and no behavior changed.
+
+• The three platform features google_cloud, amazon_web_services and microsoft_azure keep their names.
+
+• The module that holds the adapter in the source is also named cloud_storage, and a feature and a module may share a name in Rust without any clash, which the build confirmed.

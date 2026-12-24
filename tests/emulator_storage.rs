@@ -1,5 +1,5 @@
 // Build these tests only with a cloud feature - Purpose: The default build has no cloud code to test
-#![cfg(feature = "cloud_common")]
+#![cfg(feature = "cloud_storage")]
 // Import the clock types - Purpose: Fix the date
 use operation_fingerprint::clock::{CalendarDate, FixedClock};
 // Import the cloud adapter - Purpose: The real adapter under test

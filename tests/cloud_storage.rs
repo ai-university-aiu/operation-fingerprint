@@ -1,5 +1,5 @@
 // Build these tests only with a cloud feature - Purpose: The default build has no cloud code to test
-#![cfg(feature = "cloud_common")]
+#![cfg(feature = "cloud_storage")]
 // Import the async trait macro - Purpose: The store trait is asynchronous
 use async_trait::async_trait;
 // Import the clock types - Purpose: Fix the date

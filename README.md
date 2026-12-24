@@ -29,6 +29,8 @@ Version 0.1.0 is working, tested Rust. The command `cargo test` runs 34 tests an
 
 Three optional Cargo features add cloud storage through the open source `object_store` crate. The default build contains none of this code and has no new dependency.
 
+All three switch on one shared base feature, named `cloud_storage` (it was called `cloud_common` before this rename, and nothing else changed). Building with `--features cloud_storage` alone adds the shared code, and each provider feature adds its own platform.
+
 | Feature | Address form | Status |
 |---|---|---|
 | `google_cloud` | `gs://bucket/path` | adapter BUILT, reading and listing tested against the emulator fake-gcs-server 1.56.1, the adapter write tested against the emulator storage-testbench commit 34353fb with its limits (the bytes arrive, but that emulator lacks the ETag and Last-Modified headers and the XML-style listing, so the adapter reports exit code 3 on the write and cannot read or list there), real Google tests NOT RUN (untested) |

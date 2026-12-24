@@ -4,7 +4,7 @@ use operation_fingerprint::clock::SystemClock;
 use operation_fingerprint::command_line::command_line_execute;
 
 // Apply the attribute below to the next item - Purpose: Build this version only when a cloud feature is chosen
-#[cfg(feature = "cloud_common")]
+#[cfg(feature = "cloud_storage")]
 // Define a function called main_run with the arguments - Purpose: Serve every location form through the cloud adapter and return the exit code
 fn main_run(argv: &[String]) -> i32 {
     // Create the adapter - Purpose: It uses each platform's standard credential search and handles local paths exactly as before
@@ -19,7 +19,7 @@ fn main_run(argv: &[String]) -> i32 {
 }
 
 // Apply the attribute below to the next item - Purpose: Build this version only when no cloud feature is chosen
-#[cfg(not(feature = "cloud_common"))]
+#[cfg(not(feature = "cloud_storage"))]
 // Define a function called main_run with the arguments - Purpose: Use only the local adapter so the default build gains nothing new
 fn main_run(argv: &[String]) -> i32 {
     // Run with the local adapter - Purpose: The same behavior as version 0.1.0

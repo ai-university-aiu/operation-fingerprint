@@ -35,7 +35,7 @@ proptest = "1.12.0"
 opt-level = 3
 
 [features]
-cloud_common = ["dep:object_store", "dep:tokio", "dep:futures"]
-google_cloud = ["cloud_common", "object_store/gcp"]
-amazon_web_services = ["cloud_common", "object_store/aws"]
-microsoft_azure = ["cloud_common", "object_store/azure"]
+cloud_storage = ["dep:object_store", "dep:tokio", "dep:futures"]
+google_cloud = ["cloud_storage", "object_store/gcp"]
+amazon_web_services = ["cloud_storage", "object_store/aws"]
+microsoft_azure = ["cloud_storage", "object_store/azure"]
